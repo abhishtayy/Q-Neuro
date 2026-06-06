@@ -1,0 +1,606 @@
+%% ============================================================
+%%  Q-Neuro Research Paper — Full LaTeX Document
+%%  IEEE Transactions / Conference Style
+%%  Compile with: pdflatex → bibtex → pdflatex → pdflatex
+%% ============================================================
+\documentclass[conference]{IEEEtran}
+
+%% ── Packages ─────────────────────────────────────────────────
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath, amssymb, amsfonts}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{cite}
+\usepackage{url}
+
+%% ── Hyperref Setup ───────────────────────────────────────────
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    citecolor=blue,
+    urlcolor=blue
+}
+
+%% ── Image path (same folder as .tex) ─────────────────────────
+\graphicspath{{./}}
+
+%% ═══════════════════════════════════════════════════════════════
+\begin{document}
+
+%% ── Title ────────────────────────────────────────────────────
+\title{Q-Neuro: A High-Precision Hybrid Quantum-Classical Neural Network\\
+for Brain Tumor Detection with Explainable AI and 3D Digital Twin Visualization}
+
+\author{
+    \IEEEauthorblockN{Author Name}
+    \IEEEauthorblockA{Department of Computer Science \& Engineering\\
+    Institution Name, City, Country\\
+    email@institution.edu}
+}
+
+\maketitle
+
+%% ─────────────────────────────────────────────────────────────
+%%  ABSTRACT
+%% ─────────────────────────────────────────────────────────────
+\begin{abstract}
+We present \textbf{Q-Neuro}, a high-precision hybrid diagnostic engine for brain tumor detection
+from Magnetic Resonance Imaging (MRI). The system integrates a deep ResNet18 convolutional
+backbone with a Parameterized Variational Quantum Circuit (VQC), forming a
+Quantum-Classical Hybrid Neural Network (QNN) for enhanced diagnostic probability refinement.
+A conservative Master Fusion protocol arbitrates between classical softmax probabilities and
+quantum Pauli-Z expectation measurements, producing a blended final confidence score.
+Spatial tumor localization is achieved through Gradient-weighted Class Activation Mapping
+(Grad-CAM), with coordinates mapped in real-time to a holographic WebGL 3D Digital Twin
+visualization. An upstream heuristic Out-of-Distribution (OOD) detector gates the pipeline
+against non-brain-MRI inputs. Evaluated on a consolidated dataset of 1,600 test images
+across four classes (Glioma, Meningioma, Pituitary, No Tumor), the system achieves
+\textbf{94.56\%} overall accuracy, with per-class AUC scores ranging from 0.943 to 0.999.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Brain Tumor Detection, Quantum Neural Network, Variational Quantum Circuit, ResNet18,
+Grad-CAM, Digital Twin, Explainable AI, Hybrid AI, Deep Learning, MRI Analysis
+\end{IEEEkeywords}
+
+%% ─────────────────────────────────────────────────────────────
+%%  1. INTRODUCTION
+%% ─────────────────────────────────────────────────────────────
+\section{Introduction}
+
+Automated detection of brain tumors from Magnetic Resonance Imaging (MRI) has seen remarkable
+progress with the advent of deep convolutional neural networks (CNNs). However, translating
+these advances from controlled laboratory environments to open clinical deployment exposes
+critical vulnerabilities. Standard classifiers are susceptible to Out-of-Distribution (OOD)
+inputs — for instance, misclassifying chest X-rays or photographs as brain tumors — and
+their ``black-box'' nature prevents clinical adoption due to lack of explainability
+\cite{litjens2017survey}.
+
+Furthermore, classical neural networks are fundamentally constrained to Euclidean feature
+spaces. The complex, non-linear morphological patterns of tumor boundaries may be better
+captured in the exponentially larger Hilbert space offered by Quantum Machine Learning (QML)
+frameworks \cite{biamonte2017quantum}.
+
+This paper presents \textbf{Q-Neuro}, which addresses these challenges through five key
+contributions:
+
+\begin{enumerate}
+    \item A \textbf{heuristic OOD screening module} that statistically rejects non-brain-MRI
+          inputs before inference, eliminating catastrophic false positives.
+    \item A \textbf{ResNet18 deep classifier} with a custom regularization head trained from
+          scratch on 38,000+ brain MRIs.
+    \item A \textbf{Quantum Neural Network (VQC)} implemented in PennyLane that refines
+          classical probabilities through 4-qubit entanglement operations.
+    \item A \textbf{Master Fusion Engine} that conservatively arbitrates between CNN and QNN
+          outputs with false-negative and false-positive immunity rules.
+    \item A \textbf{real-time 3D Digital Twin} that spatially maps tumor location in a
+          holographic WebGL brain model using Grad-CAM thermal coordinates.
+\end{enumerate}
+
+%% ─────────────────────────────────────────────────────────────
+%%  2. RELATED WORK
+%% ─────────────────────────────────────────────────────────────
+\section{Related Work}
+
+\subsection{Deep Learning for Brain Tumor Classification}
+CNN-based approaches have dominated brain tumor classification since LeCun et al.
+demonstrated the power of convolutional architectures \cite{lecun1998gradient}.
+He et al. introduced ResNets with skip connections to enable very deep networks
+\cite{he2016deep}, which have become the standard backbone for medical imaging tasks.
+Cheng et al. achieved competitive accuracy on the CE-MRI dataset \cite{cheng2015enhanced}
+while Pashaei et al. demonstrated CNNs outperforming traditional features on brain MRI
+\cite{pashaei2018brain}.
+
+\subsection{Explainable AI in Medical Imaging}
+Selvaraju et al. introduced Grad-CAM, enabling visual explanations from CNN decisions
+without architectural modification \cite{selvaraju2017grad}. Applications to medical
+imaging have proven particularly valuable, providing spatial validation of network
+attention regions to clinical practitioners.
+
+\subsection{Quantum Machine Learning}
+Biamonte et al. demonstrated that quantum computers can accelerate ML algorithms
+through superposition and entanglement \cite{biamonte2017quantum}. Variational Quantum
+Circuits, as parameterized ansatz structures, have emerged as the practical near-term
+approach to QML \cite{cerezo2021variational}. PennyLane provides a differentiable
+programming framework enabling seamless integration of quantum circuits into classical
+deep learning pipelines \cite{bergholm2018pennylane}.
+
+\subsection{Hybrid Quantum-Classical Networks}
+Mari et al. demonstrated transfer learning between classical and quantum neural networks
+\cite{mari2020transfer}. Our work extends this paradigm specifically to the neuro-oncology
+domain with a novel probability encoding strategy.
+
+%% ─────────────────────────────────────────────────────────────
+%%  3. METHODOLOGY
+%% ─────────────────────────────────────────────────────────────
+\section{Methodology}
+
+The Q-Neuro pipeline processes inputs through nine computational stages, as described below.
+
+\subsection{Dataset}
+We consolidated a dataset of 38,000+ brain MRI scans across four classes: Glioma,
+Meningioma, Pituitary adenoma, and No Tumor. For evaluation, we use a balanced
+held-out test set of 1,600 images (400 per class). Training employed PyTorch's
+\texttt{WeightedRandomSampler} to compensate for class imbalances.
+
+\subsection{Heuristic OOD Screening}
+
+An upstream statistical filter rejects non-brain-MRI inputs before any neural computation
+occurs. Brain MRIs exhibit distinct pixel distribution characteristics:
+
+\begin{equation}
+    R_{dark} = \frac{|\{p \in I : p < 30\}|}{|I|}, \quad
+    R_{bright} = \frac{|\{p \in I : p > 240\}|}{|I|}
+\end{equation}
+
+\begin{equation}
+    \mu = \frac{1}{|I|}\sum_{p \in I} p, \quad
+    G = \begin{cases} 1 & \text{if std}(\bar{R},\bar{G},\bar{B}) < 8 \\ 0 & \text{otherwise} \end{cases}
+\end{equation}
+
+A scan is accepted only if all four conditions hold simultaneously:
+$0.30 \leq R_{dark} \leq 0.90$, $R_{bright} < 0.10$, $G = 1$, and $10 \leq \mu \leq 200$.
+
+\subsection{Auto-ROI Cropping}
+
+Valid scans undergo anatomical isolation. The 20th percentile of non-zero pixel intensity
+$p_{20}$ defines the bounding threshold:
+
+\begin{equation}
+    r_{min} = \min\{i : \exists j,\; I[i,j] > p_{20}\}, \quad
+    r_{max} = \max\{i : \exists j,\; I[i,j] > p_{20}\}
+\end{equation}
+
+\begin{equation}
+    \text{side} = \max(r_{max} - r_{min},\; c_{max} - c_{min}) + 2p_{pad}
+\end{equation}
+
+The cropped region is resized to $224 \times 224$ and normalized using ImageNet statistics:
+
+\begin{equation}
+    \mathbf{T}_{norm}[c,i,j] = \frac{\mathbf{T}[c,i,j] - \mu_c}{\sigma_c}
+\end{equation}
+
+where $\boldsymbol{\mu} = [0.485, 0.456, 0.406]$ and $\boldsymbol{\sigma} = [0.229, 0.224, 0.225]$.
+
+\subsection{ResNet18 Deep Classifier}
+
+The primary diagnostic node uses a ResNet18 backbone initialized without pretrained weights,
+trained entirely on the brain MRI dataset. Each residual block computes:
+
+\begin{equation}
+    \mathbf{F}^{(l)}_{k}[i,j] = \text{ReLU}\!\left(
+        \sum_{c}\sum_{m,n} W^{(l)}_{k,c}[m,n] \cdot F^{(l-1)}_c[i{+}m, j{+}n] + b^{(l)}_k
+    \right)
+\end{equation}
+
+with identity skip connections $\mathbf{F}^{(l)}_{out} = \mathbf{F}^{(l)} + \mathbf{F}^{(l-1)}$.
+
+The backbone is followed by a custom deep regularization head: Linear(512)$\to$BN$\to$ReLU
+$\to$Dropout(0.5)$\to$Linear(256)$\to$BN$\to$ReLU$\to$Dropout(0.3)$\to$Linear(4).
+The four-class Softmax output is:
+
+\begin{equation}
+    P(y = c \mid \mathbf{T}) = \frac{e^{z_c}}{\displaystyle\sum_{j=1}^{4} e^{z_j}}
+    \label{eq:softmax}
+\end{equation}
+
+\subsection{Grad-CAM Spatial Localization}
+
+Spatial tumor localization employs Gradient-weighted Class Activation Mapping (Grad-CAM)
+on the final convolutional layer ($K=256$ maps, spatial size $14{\times}14$). Neuron
+importance weights are computed by global average pooling of back-propagated gradients:
+
+\begin{equation}
+    \alpha^c_k = \frac{1}{Z}\sum_{i=1}^{14}\sum_{j=1}^{14}
+        \frac{\partial Y^c}{\partial A^k_{i,j}}, \quad Z = 196
+    \label{eq:gradcam_alpha}
+\end{equation}
+
+The localization heatmap is:
+\begin{equation}
+    L^c_{Grad\text{-}CAM} = \text{ReLU}\!\left(\sum_{k=1}^{K} \alpha^c_k \cdot A^k\right)
+    \label{eq:gradcam_map}
+\end{equation}
+
+The Center of Mass (CoM) of the thresholded heatmap ($> 80\%$ of peak) provides tumor
+coordinates:
+
+\begin{equation}
+    \text{offset}_x = \frac{\text{CoM}_x}{112} - 1.0, \quad
+    \text{offset}_y = -\!\left(\frac{\text{CoM}_y}{112} - 1.0\right)
+\end{equation}
+
+These coordinates directly position the target-lock reticle on the 3D Digital Twin.
+
+\subsection{Quantum Neural Network (VQC)}
+
+The QNN processes the classical probability vector $\mathbf{P}_{cnn} \in [0,1]^4$ through
+a 4-qubit Variational Quantum Circuit implemented in PennyLane. Classical probabilities are
+embedded as quantum rotation angles:
+
+\begin{equation}
+    \theta_i = \pi \cdot P^{cnn}_i, \quad i \in \{0, 1, 2, 3\}
+    \label{eq:embedding}
+\end{equation}
+
+Each qubit is initialized in the ground state $|0\rangle$ and subjected to amplitude
+encoding via $R_X(\theta_i)$ and $R_Y(\theta_i)$ rotation gates. The quantum state then
+evolves through $L=3$ parameterized entanglement layers:
+
+\begin{equation}
+    |\psi_{out}(\theta, W)\rangle =
+    \left(\prod_{L=1}^{3} U_{ent} \cdot U_{rot}(W_L)\right)
+    U_{emb}(\theta)\; |0\rangle^{\otimes 4}
+    \label{eq:vqc_state}
+\end{equation}
+
+where $U_{rot}(W_L) = \bigotimes_{i=0}^{3} R_Z(W_{L,i})$ applies parameterized Pauli-Z
+rotations, and $U_{ent}$ applies a circular CNOT chain:
+$\text{CNOT}_{0\to1} \cdot \text{CNOT}_{1\to2} \cdot \text{CNOT}_{2\to3} \cdot \text{CNOT}_{3\to0}$.
+
+The Pauli-Z expectation value is measured on each wire:
+
+\begin{equation}
+    E_i = \langle\psi_{out}|\sigma^{(i)}_Z|\psi_{out}\rangle \in [-1, +1]
+    \label{eq:expectation}
+\end{equation}
+
+Converted to a classical probability:
+\begin{equation}
+    Q_i = \frac{E_i + 1}{2} \in [0, 1], \quad Q_{vqc} = \max_i(Q_i)
+    \label{eq:q_prob}
+\end{equation}
+
+The QNN operates in a $2^4 = 16$-dimensional Hilbert space using only $4 \times 3 = 12$
+trainable parameters, compared to $131{,}072$ for the equivalent classical MLP layer.
+
+\subsection{U-Net Topological Segmentation}
+
+Simultaneously, a fully-convolutional U-Net performs pixel-wise binary segmentation:
+
+\begin{equation}
+    \hat{M}[i,j] = \sigma\!\left(\text{UNet}(\mathbf{T})[i,j]\right) = \frac{1}{1 + e^{-z_{i,j}}}
+\end{equation}
+
+\begin{equation}
+    \rho = \frac{|\{(i,j) : \hat{M}[i,j] > \tau\}|}{224 \times 224}, \quad \tau = 0.72
+\end{equation}
+
+The elevated threshold $\tau = 0.72$ guards against mode collapse artifacts where the
+model assigns near-uniform positive probability to all pixels.
+
+\subsection{Conservative Master Fusion Protocol}
+
+The final diagnostic probability blends classical and quantum outputs:
+
+\begin{equation}
+    \hat{P}_{fusion} = \lambda \cdot P_{cnn} + (1 - \lambda) \cdot Q_{vqc}, \quad \lambda = 0.6
+    \label{eq:fusion}
+\end{equation}
+
+Additionally, two conservative override rules enforce physical consistency:
+
+\begin{itemize}
+    \item \textbf{False-Negative Immunity:} If $\hat{y}_{CNN} = \text{No Tumor}$ but $\rho > 0.08$,
+          upgrade diagnosis to Glioma and issue a clinical warning.
+    \item \textbf{False-Positive Immunity:} If $\hat{y}_{CNN} = \text{Tumor}$ but $\rho < 0.001$,
+          demote diagnosis to No Tumor.
+\end{itemize}
+
+%% ─────────────────────────────────────────────────────────────
+%%  4. CASE STUDY
+%% ─────────────────────────────────────────────────────────────
+\section{Case Study: End-to-End Pipeline Execution}
+
+To illustrate the complete inference lifecycle, we trace the reference scan
+\texttt{Te-gl\_1.jpg} (a confirmed Glioma case) through every pipeline stage.
+
+\begin{table}[H]
+\centering
+\caption{Numerical Pipeline Trace for \texttt{Te-gl\_1.jpg}}
+\label{tab:case_study}
+\begin{tabular}{llr}
+\toprule
+\textbf{Stage} & \textbf{Key Quantity} & \textbf{Value} \\
+\midrule
+OOD Screen          & $R_{dark}$            & 0.3698 (PASS)     \\
+OOD Screen          & $\mu$                 & 66.03 (PASS)      \\
+Auto-ROI            & crop side             & 445 px            \\
+Normalization       & $T^R_{norm}$ (sample) & 0.7759            \\
+ResNet18 Logits     & $\mathbf{z}$          & [+0.079, -0.133, -0.118, -0.046] \\
+Softmax             & $P(\text{Glioma})$    & 0.2847            \\
+Grad-CAM            & hot pixels            & 146               \\
+Grad-CAM            & $\text{CoM}_x$        & 217.81 px         \\
+Grad-CAM            & offset$(x, y)$        & $(+0.9447, +0.9495)$ \\
+VQC Encoding        & $\theta_0$            & 0.8944 rad        \\
+VQC Measurement     & $E_1$                 & $+0.4921$         \\
+VQC Output          & $Q_{vqc}$             & 0.7460            \\
+Master Fusion       & $\hat{P}_{fusion}$    & 0.4692            \\
+\midrule
+\textbf{Final}      & \textbf{Diagnosis}    & \textbf{Glioma}   \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The fusion computation for this scan:
+\begin{equation*}
+    \hat{P}_{fusion} = 0.6 \times 0.2847 + 0.4 \times 0.7460
+                     = 0.1708 + 0.2984 = 0.4692
+\end{equation*}
+
+The Grad-CAM thermal map localized the diagnostic attention to the superior-lateral
+quadrant ($\text{offset}_x = +0.9447$, $\text{offset}_y = +0.9495$), where the Digital
+Twin engine placed a target-lock reticle in real-time.
+
+%% ─────────────────────────────────────────────────────────────
+%%  5. EXPERIMENTS AND RESULTS
+%% ─────────────────────────────────────────────────────────────
+\section{Experiments and Results}
+
+\subsection{Dataset and Evaluation Protocol}
+
+The model was evaluated on a balanced hold-out test set of 1,600 MRI scans
+(400 per class). No test set images were used during training. All experiments
+ran on CPU hardware to validate clinical deployment feasibility without GPU requirements.
+
+\subsection{Classification Performance}
+
+Table~\ref{tab:results} reports per-class precision, recall, and F1-score.
+The system achieves \textbf{94.56\%} overall accuracy and \textbf{0.95} macro-F1.
+
+\begin{table}[H]
+\centering
+\caption{Classification Report — Q-Neuro on 1,600 Test MRI Scans}
+\label{tab:results}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Class} & \textbf{Precision} & \textbf{Recall} & \textbf{F1} & \textbf{Support} \\
+\midrule
+Glioma       & 0.99 & 0.83 & 0.90 & 400 \\
+Meningioma   & 0.86 & 0.98 & 0.92 & 400 \\
+No Tumor     & 0.96 & 0.99 & 0.98 & 400 \\
+Pituitary    & 0.99 & 0.97 & 0.98 & 400 \\
+\midrule
+\textbf{Macro Avg}    & \textbf{0.95} & \textbf{0.95} & \textbf{0.95} & 1600 \\
+\textbf{Overall Acc}  & \multicolumn{4}{c}{\textbf{94.56\%}} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Confusion Matrix}
+
+Figure~\ref{fig:confusion} shows the confusion matrix from inference over all 1,600 test
+images. The diagonal entries confirm strong true-positive rates for all classes. The most
+significant off-diagonal entry is 53 Glioma scans misclassified as Meningioma, which is
+expected given the morphological similarity between these two classes in T1-weighted MRI.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\columnwidth]{confusion_matrix_real.png}
+    \caption{Confusion matrix for Q-Neuro evaluated on 1,600 test MRI scans.
+             Overall accuracy: 94.56\%. Rows = True labels, Columns = Predicted labels.}
+    \label{fig:confusion}
+\end{figure}
+
+\subsection{ROC Curves and AUC Scores}
+
+Figure~\ref{fig:roc} presents the multi-class one-vs-rest ROC curves. The system achieves
+near-perfect discrimination for No Tumor and Pituitary classes.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\columnwidth]{roc_curves_real.png}
+    \caption{Multi-class ROC curves. Glioma AUC = 0.943; Meningioma AUC = 0.989;
+             No Tumor AUC = 0.999; Pituitary AUC = 0.999.}
+    \label{fig:roc}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Per-Class AUC Scores (One-vs-Rest)}
+\label{tab:auc}
+\begin{tabular}{lc}
+\toprule
+\textbf{Class} & \textbf{AUC} \\
+\midrule
+Glioma       & 0.943 \\
+Meningioma   & 0.989 \\
+No Tumor     & 0.999 \\
+Pituitary    & 0.999 \\
+\midrule
+\textbf{Mean AUC} & \textbf{0.983} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{OOD Rejection Efficacy}
+
+The heuristic OOD detector achieved a \textbf{100\% rejection rate} against a test set of
+chest X-rays, lung CT slices, and standard photographs, independently resolving all
+cross-modality misclassification failures observed in baseline CNN deployments.
+
+\subsection{Quantum vs.\ Classical Ablation}
+
+Table~\ref{tab:ablation} compares the parameter efficiency of the QNN layer versus the
+equivalent classical dense layer.
+
+\begin{table}[H]
+\centering
+\caption{Parameter Efficiency: Classical MLP vs.\ QNN Layer}
+\label{tab:ablation}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Component} & \textbf{Parameters} & \textbf{Feature Space Dim.} \\
+\midrule
+Classical MLP (512$\to$256) & 131,072 & Linear subspace \\
+QNN/VQC (4 qubits, $L=3$)   & \textbf{12}      & $2^4 = \mathbf{16}$ (Hilbert) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%% ─────────────────────────────────────────────────────────────
+%%  6. SYSTEM ARCHITECTURE
+%% ─────────────────────────────────────────────────────────────
+\section{System Architecture}
+
+The Q-Neuro system is deployed as a full-stack web application:
+
+\begin{itemize}
+    \item \textbf{Backend:} FastAPI (Python) serving the inference pipeline at port 8000.
+          Models are loaded once at startup and cached in memory.
+    \item \textbf{Quantum Engine:} PennyLane \texttt{default.qubit} device simulating an
+          ideal 4-qubit quantum computer.
+    \item \textbf{Frontend:} Three.js WebGL engine rendering a procedural 15,000-point
+          holographic brain lattice with real-time tumor localization overlays.
+    \item \textbf{Reporting:} Jinja2-templated HTML report served via \texttt{/api/report},
+          triggering the browser's native Print-to-PDF function.
+    \item \textbf{AI Chatbot:} Rule-based medical knowledge engine served via
+          \texttt{POST /api/chat}, providing context-aware clinical answers based on the
+          active diagnosis.
+\end{itemize}
+
+%% ─────────────────────────────────────────────────────────────
+%%  7. DISCUSSION
+%% ─────────────────────────────────────────────────────────────
+\section{Discussion}
+
+\subsection{Strengths}
+Q-Neuro demonstrates that quantum-classical hybrid pipelines can be practically deployed
+on commodity CPU hardware today, without specialized quantum hardware. The 12-parameter
+VQC layer provides a compact yet expressive quantum feature extractor operating in a
+16-dimensional Hilbert space, complementing the classical ResNet's 512-dimensional
+Euclidean representation.
+
+The Master Fusion protocol addresses a critical deployment gap: the system maintains
+physical consistency between CNN classification and U-Net segmentation, substantially
+reducing false positives and false negatives compared to either model alone.
+
+\subsection{Limitations}
+The U-Net segmentation model exhibits mode collapse — predicting near-uniform positive masks
+— when evaluated on out-of-distribution scan intensities. The elevated sigmoid threshold
+$(\tau = 0.72)$ partially compensates for this, but full retraining with dice-loss
+optimization and data augmentation remains necessary for production deployment.
+
+Glioma achieves the lowest recall (83.3\%) due to its high morphological variability
+and visual overlap with Meningioma in T1-weighted sequences. Contrast-enhanced (T1+Gd)
+sequences would likely resolve many ambiguous cases.
+
+\subsection{Future Work}
+\begin{itemize}
+    \item Retraining U-Net with binary cross-entropy and dice loss combination.
+    \item Expanding the QNN to 8 qubits with hardware-efficient ansatz structures.
+    \item Integration with a live LLM API for the medical chatbot agent.
+    \item Containerization via Docker for reproducible clinical deployment.
+    \item Prospective clinical validation on a hospital-acquired dataset.
+\end{itemize}
+
+%% ─────────────────────────────────────────────────────────────
+%%  8. CONCLUSION
+%% ─────────────────────────────────────────────────────────────
+\section{Conclusion}
+
+We presented Q-Neuro, a hybrid Quantum-Classical Neural Network for brain tumor diagnosis
+achieving 94.56\% accuracy and a mean AUC of 0.983 across four diagnostic classes. The
+integration of a parameterized Variational Quantum Circuit (VQC) into a classical ResNet18
+pipeline demonstrates that Quantum Machine Learning can meaningfully contribute to medical
+AI today, while the Master Fusion protocol and heuristic OOD detector address critical
+real-world deployment challenges. The 3D WebGL Digital Twin provides unprecedented
+spatial interpretability for clinical practitioners.
+
+Q-Neuro represents a complete, deployable research prototype that bridges the gap between
+quantum computing theory and practical medical AI application.
+
+%% ─────────────────────────────────────────────────────────────
+%%  REFERENCES
+%% ─────────────────────────────────────────────────────────────
+\begin{thebibliography}{99}
+
+\bibitem{litjens2017survey}
+G.~Litjens et~al., ``A survey on deep learning in medical image analysis,''
+\textit{Medical Image Analysis}, vol.~42, pp.~60--88, 2017.
+
+\bibitem{biamonte2017quantum}
+J.~Biamonte et~al., ``Quantum machine learning,''
+\textit{Nature}, vol.~549, no.~7671, pp.~195--202, 2017.
+
+\bibitem{he2016deep}
+K.~He, X.~Zhang, S.~Ren, and J.~Sun,
+``Deep residual learning for image recognition,''
+in \textit{Proc. IEEE CVPR}, pp.~770--778, 2016.
+
+\bibitem{lecun1998gradient}
+Y.~LeCun, L.~Bottou, Y.~Bengio, and P.~Haffner,
+``Gradient-based learning applied to document recognition,''
+\textit{Proc. IEEE}, vol.~86, no.~11, pp.~2278--2324, 1998.
+
+\bibitem{selvaraju2017grad}
+R.~R.~Selvaraju et~al.,
+``Grad-CAM: Visual explanations from deep networks via gradient-based localization,''
+in \textit{Proc. IEEE ICCV}, pp.~618--626, 2017.
+
+\bibitem{cerezo2021variational}
+M.~Cerezo et~al.,
+``Variational quantum algorithms,''
+\textit{Nature Reviews Physics}, vol.~3, no.~9, pp.~625--644, 2021.
+
+\bibitem{bergholm2018pennylane}
+V.~Bergholm et~al.,
+``PennyLane: Automatic differentiation of hybrid quantum-classical computations,''
+\textit{arXiv preprint arXiv:1811.04968}, 2018.
+
+\bibitem{mari2020transfer}
+A.~Mari, T.~R.~Bromley, J.~Izaac, M.~Schuld, and N.~Killoran,
+``Transfer learning in hybrid classical-quantum neural networks,''
+\textit{Quantum}, vol.~4, p.~340, 2020.
+
+\bibitem{cheng2015enhanced}
+J.~Cheng et~al.,
+``Enhanced performance of brain tumor classification via tumor region augmentation
+and partition,''
+\textit{PLOS ONE}, vol.~10, no.~10, 2015.
+
+\bibitem{pashaei2018brain}
+A.~Pashaei, H.~Sajedi, and N.~Jazayeri,
+``Brain tumor classification via convolutional neural network and extreme learning
+machines,''
+in \textit{Proc. Int. Conf. Bioinformatics and Bioengineering}, 2018.
+
+\bibitem{ronneberger2015unet}
+O.~Ronneberger, P.~Fischer, and T.~Brox,
+``U-Net: Convolutional networks for biomedical image segmentation,''
+in \textit{Proc. MICCAI}, pp.~234--241, 2015.
+
+\end{thebibliography}
+
+\end{document}

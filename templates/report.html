@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Q-Neuro Clinical EHR Report</title>
+    <!-- Use Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: #ffffff;
+            color: #0f172a;
+            max-width: 900px;
+            margin: 40px auto;
+            padding: 40px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+        }
+        .header {
+            border-bottom: 3px solid #0f172a;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+        }
+        .header h1 {
+            font-weight: 800;
+            font-size: 2.2rem;
+            margin: 0;
+            color: #0f172a;
+        }
+        .header p { margin: 5px 0 0; font-family: 'JetBrains Mono'; color: #64748b; font-size: 0.9rem;}
+        .section-title {
+            background-color: #f1f5f9;
+            padding: 10px 15px;
+            font-weight: 800;
+            margin-top: 40px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-left: 5px solid #2563eb;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .data-label { color: #64748b; font-size: 0.85rem; text-transform: uppercase; font-weight: 600;}
+        .data-value { font-family: 'JetBrains Mono'; font-weight: 700; font-size: 1.1rem; margin-top: 5px;}
+        
+        .alert {
+            padding: 15px;
+            border-radius: 6px;
+            font-weight: 700;
+            background: {{ '#fef2f2' if class_idx != 2 else '#f0fdf4' }};
+            color: {{ '#991b1b' if class_idx != 2 else '#166534' }};
+            border: 1px solid {{ '#f87171' if class_idx != 2 else '#4ade80' }};
+        }
+        .footer {
+            margin-top: 60px;
+            text-align: center;
+            font-size: 0.8rem;
+            color: #94a3b8;
+            border-top: 1px solid #e2e8f0;
+            padding-top: 20px;
+        }
+        @media print {
+            body { box-shadow: none; margin: 0; padding: 20px; }
+            button { display: none; }
+        }
+        button {
+            padding: 10px 20px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        button:hover { background: #1d4ed8; }
+    </style>
+</head>
+<body>
+    <div style="text-align: right; margin-bottom: 20px;">
+        <button onclick="window.print()">🖨️ Print to PDF</button>
+    </div>
+
+    <div class="header">
+        <div>
+            <h1>Q-NEURO CLINICAL LAB REPORT</h1>
+            <p>Automated Digital Twin Telemetry Extractor</p>
+        </div>
+        <div>
+            <p><strong>Date:</strong> <script>document.write(new Date().toLocaleDateString())</script></p>
+            <p><strong>Record ID:</strong> EHR-094-X</p>
+        </div>
+    </div>
+
+    <div class="alert">
+        ANALYSIS RESULT: {{ diagnosis }}
+    </div>
+
+    <div class="section-title">Diagnostic Telemetry</div>
+    <div class="grid" style="margin-top: 20px;">
+        <div>
+            <div class="data-label">ResNet18 Feature Confidence</div>
+            <div class="data-value">{{ confidence }}%</div>
+        </div>
+        <div>
+            <div class="data-label">Quantum Entanglement Probability</div>
+            <div class="data-value">{{ q_prob }}%</div>
+        </div>
+        <div>
+            <div class="data-label">U-Net Spatial Anomaly Mass</div>
+            <div class="data-value">{{ mass_ratio }}%</div>
+        </div>
+        <div>
+            <div class="data-label">Topological Tracker Output</div>
+            <div class="data-value">LOCKED</div>
+        </div>
+    </div>
+
+    <div class="section-title">Clinical Notes</div>
+    <div style="line-height: 1.6; margin-top:20px; color: #334155;">
+        <p>The **Q-Neuro Hybrid Architecture** processed the provided Magnetic Resonance Scan through classical Convolutional Neural Networks and PennyLane Variational Quantum Circuits (VQC).</p>
+        
+        <p>
+            {% if class_idx == 2 %}
+            The system flagged no anomalous topologies. The image adheres to standard, healthy neurological structure.
+            {% else %}
+            The system definitively located an anomalous physical mass indicative of **{{ diagnosis }}**. The Grad-CAM gradient logic effectively triggered on the coordinates provided above. Immediate consultation and human-in-the-loop review is recommended.
+            {% endif %}
+        </p>
+    </div>
+
+    <div class="footer">
+        Generated autonomously by Q-Neuro Deep Learning System. Not a substitute for a professional radiologist diagnosis.
+    </div>
+</body>
+</html>

@@ -1,0 +1,12 @@
+RESNET18 HIGH-ACCURACY BRAIN CLASSIFIER - OOD REPORT
+=================================================================
+              precision    recall  f1-score   support
+
+      Glioma     0.9881    0.8333    0.9042       300
+  Meningioma     0.8622    0.9800    0.9173       300
+    No Tumor     0.9645    0.9967    0.9803       300
+   Pituitary     0.9865    0.9733    0.9799       300
+
+    accuracy                         0.9458      1200
+   macro avg     0.9503    0.9458    0.9454      1200
+weighted avg     0.9503    0.9458    0.9454      1200

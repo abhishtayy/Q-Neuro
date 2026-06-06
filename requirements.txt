@@ -1,0 +1,14 @@
+fastapi
+uvicorn
+torch
+torchvision
+torchaudio
+pennylane
+numpy
+pandas
+scikit-learn
+Pillow
+matplotlib
+python-multipart
+scipy
+jinja2

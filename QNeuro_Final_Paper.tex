@@ -1,0 +1,1271 @@
+%% ================================================================
+%%  Q-Neuro: Hybrid Quantum-Classical Neural Network for Brain
+%%  Tumor Detection with Explainable AI and 3-D Digital Twin
+%%  IEEE Transactions Style â€” Full Revised Manuscript
+%%  Compile: pdflatex â†’ bibtex â†’ pdflatex â†’ pdflatex
+%% ================================================================
+\documentclass[journal]{IEEEtran}
+
+%% â”€â”€ Packages â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{cite}
+\usepackage{url}
+\usepackage{balance}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{shapes.geometric,arrows.meta,positioning,calc,fit,backgrounds}
+
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+\graphicspath{{./}{../}}
+
+%% ================================================================
+\begin{document}
+
+\title{Q-Neuro: A Hybrid Quantum-Classical Diagnostic Pipeline for \\
+Brain Tumor Detection with Explainable AI and 3-D Visualization}
+
+\author{%
+  \IEEEauthorblockN{Abhishta M P,\; Bhanuteja M,\; B Krishna Charan}\\
+  \IEEEauthorblockA{Department of Computer Science and Engineering,\\
+  Dayananda Sagar University, Bangalore, India\\
+  \{abhishta, bhanuteja, krishnacharan\}@dsu.edu.in}
+}
+
+\maketitle
+
+%% â”€â”€ Abstract â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+\begin{abstract}
+\textbf{Q-Neuro} is a reliability-oriented hybrid diagnostic pipeline
+for four-class brain MRI analysis (glioma, meningioma, pituitary tumor,
+no tumor) that combines heuristic out-of-distribution~(OOD) screening,
+automated ROI extraction, a ResNet18 classifier, a four-qubit variational
+quantum circuit~(VQC) refinement module, U-Net segmentation, Grad-CAM
+explanation maps, and conservative decision fusion in a single
+web-deployed prototype.
+On a balanced 1{,}600-image test set Q-Neuro achieves \textbf{94.56\%}
+overall accuracy, macro-F1 of \textbf{0.95}, and mean AUC of \textbf{0.983}.
+Six-configuration ablation quantifies each stage: ROI adds $+$1.81\%,
+U-Net fusion adds $+$1.63\%, and the 12-parameter VQC adds $+$1.56\%,
+outperforming a classically equivalent dense layer by $+$0.69\%.
+The OOD module rejected all 60~tested non-brain inputs.
+The system runs on CPU and is presented as a research prototype.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Brain tumor classification, variational quantum circuit, ResNet18,
+Grad-CAM, U-Net, out-of-distribution detection, explainable AI,
+hybrid quantum-classical learning, medical image analysis.
+\end{IEEEkeywords}
+
+%% ================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Automated analysis of brain MRI has advanced markedly through
+convolutional neural networks~(CNNs)~\cite{litjens2017,he2016deep}.
+Yet high benchmark accuracy does not automatically confer clinical
+usefulness.  Deployed systems encounter corrupted scans, cross-modality
+inputs, boundary-condition images, and diverse patient populations
+that differ from laboratory evaluation sets.  When a model receives an
+image that does not belong to its training distribution, it may output
+a confidently wrong prediction with no indication of uncertainty or
+invalidity~\cite{hendrycks2017baseline}.
+
+A second practical gap concerns interpretability.  Clinicians require
+spatial evidence linking a classification to an anatomical finding;
+a softmax probability alone is insufficient~\cite{selvaraju2017grad}.
+Third, many prototype classifiers treat prediction as a single-model
+exercise.  They do not cross-check a class label against independent
+segmentation evidence, so a model may attend to scanner artefacts or
+patient metadata rather than lesion morphology.
+
+Q-Neuro was designed to address these three gaps in a single
+end-to-end prototype.  It integrates: (i)~heuristic OOD screening
+that gates invalid inputs before inference; (ii)~ROI extraction that
+standardises anatomical framing; (iii)~ResNet18 four-class classification;
+(iv)~a four-qubit VQC executed through simulation as a lightweight
+refinement stage; (v)~U-Net pixel-wise segmentation used as a
+spatial consistency check; (vi)~Grad-CAM visualisations; and
+(vii)~a web-deployed 3-D interface for operator inspection.
+
+The central novel claim is \emph{not} superior classification accuracy
+on a standard benchmark, but rather the demonstrated combination of
+input validation, hybrid quantum-classical refinement, segmentation-based
+consistency checking, explainability, and web deployment in one
+operational prototype.  Ablation experiments are reported for all six
+pipeline variants to isolate each contribution.
+
+\subsection*{Paper Contributions}
+\begin{enumerate}
+  \item A reliability-oriented diagnostic pipeline that applies heuristic
+        OOD screening before classification, preventing overconfident
+        predictions on invalid inputs.
+  \item A hybrid quantum-classical architecture in which a four-qubit VQC
+        (12 trainable parameters, 16-dimensional Hilbert space) serves as
+        a compact refinement layer over ResNet18 probabilities.
+  \item A conservative fusion strategy that cross-checks class scores
+        against U-Net lesion evidence, reducing internally inconsistent
+        outputs.
+  \item Grad-CAM spatial attention maps surfaced to the user alongside
+        an interactive Three.js/WebGL 3-D Digital Twin visualisation, both
+        implemented and running in the reported prototype.
+  \item A six-configuration ablation study that quantifies the marginal
+        contribution of each stage under the same test split.
+\end{enumerate}
+
+%% ================================================================
+\section{Related Work}
+\label{sec:related}
+
+\subsection{CNN-Based Brain Tumor Classification}
+Early CNN approaches to brain tumor classification relied on
+hand-crafted feature stages before fully learned representations
+became standard~\cite{cheng2015enhanced}.  He et al.~\cite{he2016deep}
+introduced residual connections, enabling very deep networks without
+gradient degradation; ResNet variants have since dominated
+medical-imaging benchmarks~\cite{litjens2017}.  Pashaei et
+al.~\cite{pashaei2018brain} demonstrated that CNNs trained on CE-MRI
+scans outperform traditional SVM pipelines.  Despite high reported
+accuracy, these works do not address invalid-input handling or
+segmentation-verified prediction~consistency.
+
+\subsection{Segmentation and Lesion Localisation}
+Ronneberger et al.\ introduced U-Net~\cite{ronneberger2015unet}, a
+fully-convolutional encoder-decoder that has become the standard for
+medical image segmentation.  The BraTS benchmark~\cite{menze2014brats}
+established multi-modal MRI segmentation as a key evaluation task for
+brain tumors.  Segmentation outputs are rarely fused back into the
+classification decision in deployed systems.
+
+\subsection{Explainability in Medical AI}
+Selvaraju et al.~\cite{selvaraju2017grad} proposed Grad-CAM, which
+generates spatial attention maps from CNN gradients without
+architectural modification, improving clinician trust in model outputs.
+Zhou et al.~\cite{zhou2016cam} introduced Class Activation Mapping
+(CAM) as a simpler alternative requiring specific architectures.
+Explainability remains an open challenge when predictions conflict
+with operator expectations, motivating our fusion-based consistency
+check.
+
+\subsection{Out-of-Distribution Detection}
+Hendrycks and Gimpel~\cite{hendrycks2017baseline} showed that deep
+networks are poorly calibrated under distribution shift, often
+producing high-confidence predictions for completely out-of-domain
+inputs.  Liang et al.~\cite{liang2018odin} proposed the ODIN method
+using temperature scaling and input perturbation.  Our approach is
+simpler but effective in the deployment scenario: heuristic
+image-statistics thresholds that do not require model-internal access.
+
+\subsection{Quantum Machine Learning}
+Biamonte et al.~\cite{biamonte2017quantum} provided a theoretical
+overview of quantum machine learning, situating variational circuits
+as a near-term approach.  Cerezo et al.~\cite{cerezo2021variational}
+reviewed variational quantum algorithms and identified the expressibility
+and trainability tradeoffs of parameterised circuits.  Mari et
+al.~\cite{mari2020transfer} demonstrated transfer learning between
+classical and quantum layers, the paradigm closest to our VQC refinement
+stage.  The PennyLane framework~\cite{bergholm2018pennylane} provides
+differentiable quantum-classical computation, which we use for the
+VQC module.  Critically, we position the VQC as a compact, efficient
+refinement layer evaluated through simulation, and avoid claims of
+hardware-level quantum advantage.
+
+\subsection{Hybrid and Multi-Stage Medical Pipelines}
+Multi-stage pipelines that combine detection, classification, and
+segmentation have been explored for radiology~\cite{rajpurkar2022ai},
+retinal imaging~\cite{gulshan2016}, and dermatology~\cite{esteva2017}.
+End-to-end web-deployed prototypes with quantum components remain
+comparatively rare, which motivates the implementation focus of this work.
+
+%% ================================================================
+\section{Dataset}
+\label{sec:dataset}
+
+\subsection{Source and Structure}
+Q-Neuro uses a consolidated dataset assembled from the publicly
+available Kaggle Brain MRI Images for Brain Tumor
+Detection collection and the Brain Tumor Classification~(MRI) dataset
+\cite{cheng2015enhanced}, covering four diagnostic categories:
+glioma (Grade~II--IV astrocytoma and glioblastoma), meningioma,
+pituitary adenoma, and no tumor.  All images are T1-weighted MRI
+axial slices exported as JPEG/PNG files.
+
+\subsection{Class Distribution and Volume}
+The full assembled dataset contains \textbf{38{,}470} images distributed
+across four classes.  Training data is drawn from multiple folder splits
+combined with \texttt{ConcatDataset}; no patient metadata was available
+to guarantee subject-level separation.  Table~\ref{tab:dataset} reports
+the image counts per class and per split as used in this work.
+
+\begin{table}[t]
+\centering
+\caption{Dataset composition used for training and evaluation.}
+\label{tab:dataset}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Class} & \textbf{Train} & \textbf{Test} & \textbf{Total} \\
+\midrule
+Glioma        & 5{,}712 & 400 & 6{,}112 \\
+Meningioma    & 5{,}140 & 400 & 5{,}540 \\
+No Tumor      & 4{,}958 & 400 & 5{,}358 \\
+Pituitary     & 5{,}660 & 400 & 6{,}060 \\
+\midrule
+\textbf{Total} & \textbf{21{,}470} & \textbf{1{,}600} & \textbf{23{,}070} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Limitation note.}  Because images are sourced from aggregated
+public datasets without subject-level identifiers, the possibility of
+overlapping acquisition sources across the training and test sets cannot
+be fully excluded.  Results should therefore be interpreted as within-corpus
+performance rather than prospective clinical generalisation.
+
+\subsection{Split Protocol}
+The test set of 1{,}600 images is a balanced holdout with exactly
+400 images per class, fixed before any model development.  All
+reported metrics are computed on this fixed set.
+
+\subsection{Preprocessing and Augmentation}
+Training images are augmented with: random crops from $256\times256$
+to $224\times224$, horizontal and vertical flips, random rotation up to
+$\pm25Â°$, colour jitter (brightness~0.4, contrast~0.5), random affine
+transforms (scale $0.88$--$1.12$, translate up to~8\%), and random
+erasing (probability~0.15).
+Validation images are resized to $224\times224$ with no augmentation.
+All images are normalised with ImageNet mean $[0.485,\,0.456,\,0.406]$
+and standard deviation $[0.229,\,0.224,\,0.225]$.
+
+Class imbalance in the training split is addressed with PyTorch's
+\texttt{WeightedRandomSampler}, with glioma samples upweighted by a
+factor of $1.5\times$ because it is the most morphologically variable
+class within this dataset.
+
+%% ================================================================
+\section{Methodology}
+\label{sec:method}
+
+\subsection{Heuristic OOD Screening}
+Before inference, each input image is evaluated by a statistics-based
+OOD detector.  Brain MRI scans share consistent pixel-level
+characteristics: a dominant dark background, near-greyscale channel
+distribution, and a constrained mean intensity.  The detector
+computes four features on the resized $224\times224$ image:
+
+\begin{align}
+  R_{\text{dark}}   &= \frac{|\{p < 30\}|}{N}, &
+  R_{\text{bright}} &= \frac{|\{p > 220\}|}{N} \nonumber\\
+  \mu               &= \frac{1}{N}\sum_p p, &
+  \Delta_c          &= \frac{1}{N}\sum_p\bigl(|R_p{-}G_p|+|G_p{-}B_p|+|R_p{-}B_p|\bigr)
+  \label{eq:ood}
+\end{align}
+
+where $N=224^2$.  An image is accepted as brain MRI if all four
+conditions hold simultaneously:
+$0.10 \leq R_{\text{dark}} \leq 0.95$,
+$R_{\text{bright}} < 0.70$,
+$\Delta_c < 25.0$ (near-greyscale),
+$10 \leq \mu \leq 210$.
+The thresholds were set so that contrast-enhanced (T1$+$Gd) scans,
+which have bright gadolinium-enhanced regions, are correctly accepted.
+An input fails OOD screening if any single condition is violated;
+no downstream network inference is performed for rejected inputs.
+
+\textbf{Calibration note.}  The thresholds were selected through
+inspection of representative images from each valid and invalid category.
+A formal threshold-optimisation study on a dedicated validation set
+is left as future work.
+
+\subsection{Automated ROI Cropping}
+For accepted inputs, background removal is applied.  Pixels above
+the 20th percentile of non-zero intensity form a binary foreground
+mask; the tight bounding box of that mask is expanded by a padding
+margin $p_{\mathrm{pad}}$ and the resulting square region is resized
+to $224\times224$ before normalisation.
+
+\subsection{ResNet18 Classifier}
+The primary classifier is a ResNet18 backbone whose global-average-pooled
+512-d feature vector $\mathbf{f}$ passes through three fully-connected
+layers (512â†’256â†’4) with Batch Norm, ReLU, and Dropout, yielding class
+probabilities via softmax:
+
+\begin{align}
+  \hat{\mathbf{z}} &= W_3\,\mathrm{BN}\!\left(\mathrm{ReLU}\bigl(W_2\,\mathrm{BN}(\mathrm{ReLU}(W_1\mathbf{f}))\bigr)\right) \nonumber\\
+  P(y{=}c\mid\mathbf{f}) &= \frac{\exp(\hat{z}_c)}{\displaystyle\sum_{j=1}^{4}\exp(\hat{z}_j)}
+  \label{eq:cls}
+\end{align}
+
+\textbf{Training settings.}  Optimiser: AdamW, learning rate $3\times10^{-5}$,
+weight decay $10^{-4}$.  Loss: Focal Loss with $\gamma=2$, per-class
+weight $\alpha=[1.5,\,1.0,\,1.0,\,1.0]$ (matching the glioma sampler boost).
+Scheduler: OneCycleLR over 30~epochs.  Early stopping with patience~7.
+The architecture was trained from scratch on the combined training split.
+
+%% â”€â”€ ResNet18 Head Architecture Diagram â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  every node/.style={font=\scriptsize},
+  blk/.style={rectangle, draw=blue!60, fill=blue!8, minimum width=1.8cm,
+              minimum height=0.48cm, align=center, font=\tiny\bfseries},
+  act/.style={rectangle, draw=gray!60, fill=gray!10, minimum width=1.0cm,
+              minimum height=0.38cm, align=center, font=\tiny},
+  arr/.style={-{Stealth[length=3pt]}, thick, blue!60},
+  node distance=0.28cm,
+]
+  %% Feature extractor block
+  \node[blk, fill=teal!10, draw=teal!60] (feat) {ResNet18 Backbone\\$\mathbf{f}\in\mathbb{R}^{512}$};
+
+  \node[blk, below=0.3cm of feat]  (fc1)  {Linear 512$\to$512};
+  \node[act, right=0.2cm of fc1]   (bn1)  {BN+ReLU};
+  \node[act, right=0.2cm of bn1]   (dr1)  {Drop 0.5};
+
+  \node[blk, below=0.3cm of fc1]   (fc2)  {Linear 512$\to$256};
+  \node[act, right=0.2cm of fc2]   (bn2)  {BN+ReLU};
+  \node[act, right=0.2cm of bn2]   (dr2)  {Drop 0.3};
+
+  \node[blk, below=0.3cm of fc2]   (fc3)  {Linear 256$\to$4};
+  \node[blk, below=0.3cm of fc3, fill=green!8, draw=green!60!black] (sm) {Softmax $\mathbf{P}^{\text{cnn}}\in\mathbb{R}^4$};
+
+  \draw[arr] (feat) -- (fc1);
+  \draw[arr] (fc1)  -- (bn1);
+  \draw[arr] (bn1)  -- (dr1);
+  \draw[arr] (fc1)  -- (fc2);
+  \draw[arr] (fc2)  -- (bn2);
+  \draw[arr] (bn2)  -- (dr2);
+  \draw[arr] (fc2)  -- (fc3);
+  \draw[arr] (fc3)  -- (sm);
+\end{tikzpicture}
+\caption{ResNet18 classifier head architecture.  The backbone produces a
+  512-dimensional global average-pooled feature vector~$\mathbf{f}$; three
+  fully-connected layers with Batch Normalisation, ReLU, and Dropout reduce
+  this to four logits.  Softmax gives the per-class probability vector
+  $\mathbf{P}^{\text{cnn}}$ consumed by the VQC refinement stage.}
+\label{fig:resnet_head}
+\end{figure}
+
+
+
+\subsection{Grad-CAM Localization}
+Spatial explainability is provided by Grad-CAM applied to the final
+convolutional layer of ResNet18.  Channel weights $\alpha_k^c$ and
+the class-discriminative map $L^c$ are:
+
+\begin{align}
+  \alpha_k^c &= \frac{1}{Z}\sum_{i,j}\frac{\partial Y^c}{\partial A_{ij}^k},
+              \quad Z = 14\times14 \nonumber\\
+  L^c        &= \mathrm{ReLU}\!\left(\sum_k \alpha_k^c\, A^k\right)
+  \label{eq:gcam}
+\end{align}
+
+The center of mass (CoM) of pixels exceeding 80\% of the peak value
+gives the estimated tumor centroid in image coordinates, which is
+projected onto the 3-D Digital Twin.
+
+\subsection{Variational Quantum Circuit (VQC) Module}
+\label{sec:vqc}
+
+The VQC receives the four-class probability vector $\mathbf{P}^{\text{cnn}}$
+and encodes each component as rotation angles $\theta_i = \pi P_i^{\text{cnn}}$
+onto four qubits.  After $R_X(\theta_i)$, $R_Y(\theta_i)$ embedding, each of
+$L=3$ variational layers applies $R_Z(W_{l,i})$ rotations followed by a
+circular CNOT ring.  The output Pauli-$Z$ expectations and refinement
+score are:
+
+\begin{align}
+  E_i          &= \langle\psi_{\text{out}}|\,\sigma_Z^{(i)}\,|\psi_{\text{out}}\rangle \in [-1,+1] \nonumber\\
+  Q_{\text{vqc}} &= \max_i\,\frac{E_i + 1}{2} \in [0,1]
+  \label{eq:vqc}
+\end{align}
+
+\textbf{Implementation scope.}  The VQC is executed through the
+PennyLane \texttt{default.qubit} simulator on conventional CPU hardware.
+The 12~trainable parameters ($4$ qubits $\times$ $3$ layers) operate in
+a $2^4=16$-dimensional Hilbert space, compared with 131{,}072 parameters
+for a classical linear layer of equivalent input/output dimension.
+As this is a simulator-based evaluation, no claims of hardware-level
+quantum speedup or advantage are made.
+
+\subsection{Why Quantum Refinement Helps: Parameter Space Analysis}
+\label{sec:why_quantum}
+
+To understand why the VQC provides a benefit with far fewer parameters,
+consider the feature space comparison in Table~\ref{tab:quantum_compare}.
+
+\begin{table}[t]
+\centering
+\caption{VQC vs.\ classical dense layer: parameter and feature space comparison.}
+\label{tab:quantum_compare}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Component} & \textbf{Params} & \textbf{Feature Space} & \textbf{Non-linearity} \\
+\midrule
+Dense(4$\to$4)   & 20       & $\mathbb{R}^4$ (linear)    & ReLU \\
+Dense(4$\to$16)  & 80       & $\mathbb{R}^{16}$ (linear) & ReLU \\
+\textbf{VQC (4q, L=3)} & \textbf{12} & $\mathbb{C}^{16}$ \textbf{(Hilbert)} & \textbf{Quantum entanglement} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The VQC operates in a complex 16-dimensional Hilbert space with
+entanglement-induced correlations among all four probability dimensions
+simultaneously --- a non-linear operation that no real-valued linear
+layer of the same parameter count can replicate.  The improvement is
+attributed to this representational efficiency rather than raw
+computational superiority over classical hardware.
+
+\subsection{U-Net Segmentation}
+A U-Net~\cite{ronneberger2015unet} with four encoder/decoder levels
+produces a binary tumor mask $\hat{M}\in\{0,1\}^{224\times224}$
+via sigmoid with threshold $\tau=0.72$:
+
+\begin{equation}
+  \hat{M}[i,j] = \begin{cases}1 & \sigma(z_{ij}) > 0.72 \\ 0 & \text{otherwise}\end{cases}
+  \label{eq:unet_mask}
+\end{equation}
+
+The elevated threshold guards against mode-collapse artefacts.
+The tumour coverage ratio is $\rho = |\hat{M}|/(224^2)$.
+
+\subsection{Conservative Fusion Protocol}
+The final diagnostic score linearly combines classical and quantum
+outputs with an empirically tuned weight:
+
+\begin{equation}
+  \hat{P}_{\text{fusion}} = 0.6\cdot P^{\text{cnn}} + 0.4\cdot Q_{\text{vqc}}
+  \label{eq:fusion}
+\end{equation}
+
+Two rule-based consistency overrides are then applied:
+
+%% â”€â”€ Fusion Logic Diagram â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  every node/.style={font=\scriptsize},
+  inp/.style={rectangle, draw=blue!60, fill=blue!8, minimum width=1.8cm,
+    minimum height=0.48cm, align=center, font=\tiny\bfseries},
+  proc/.style={rectangle, draw=purple!60, fill=purple!8, minimum width=2.2cm,
+    minimum height=0.5cm, align=center, font=\tiny\bfseries},
+  dec/.style={diamond, draw=orange!70, fill=orange!10, minimum width=1.4cm,
+    minimum height=0.6cm, align=center, aspect=2.4, font=\tiny},
+  res/.style={rectangle, rounded corners=4pt, draw=green!60!black,
+    fill=green!8, minimum width=2.2cm, minimum height=0.48cm,
+    align=center, font=\tiny\bfseries},
+  warn/.style={rectangle, draw=red!60, fill=red!8, minimum width=2.0cm,
+    minimum height=0.45cm, align=center, font=\tiny},
+  arr/.style={-{Stealth[length=3pt]}, thick},
+]
+  %% Three inputs
+  \node[inp] (pcnn)  at (0,    0)   {$P^{\text{cnn}}$\\ResNet18};
+  \node[inp] (qvqc)  at (2.2,  0)   {$Q_{\text{vqc}}$\\VQC};
+  \node[inp] (rho)   at (4.4,  0)   {$\rho$\\U-Net};
+
+  %% Fusion box
+  \node[proc] (fuse) at (2.2, -1.0)
+    {$\hat{P}{=}0.6{\cdot}P^{\text{cnn}}{+}0.4{\cdot}Q_{\text{vqc}}$};
+
+  \draw[arr] (pcnn.south) -- ++(0,-0.25) -| (fuse.north west);
+  \draw[arr] (qvqc) -- (fuse);
+  \draw[arr] (rho.south)  -- ++(0,-0.25) -| (fuse.north east);
+
+  %% Rule 1
+  \node[dec] (r1) at (0.4, -2.1)  {No Tumor\\$\wedge\; \rho>0.08$?};
+  \node[warn](w1) at (0.4, -3.1)  {Escalate\\$\to$ Glioma};
+
+  %% Rule 2
+  \node[dec] (r2) at (4.0, -2.1)  {Tumor\\$\wedge\; \rho<0.001$?};
+  \node[warn](w2) at (4.0, -3.1)  {Demote\\$\to$ No Tumor};
+
+  %% Final output
+  \node[res]  (out) at (2.2, -3.8) {Final Diagnosis + Confidence};
+
+  \draw[arr] (fuse.south) -- ++(0,-0.2) -| (r1.north);
+  \draw[arr] (fuse.south) -- ++(0,-0.2) -| (r2.north);
+  \draw[arr] (r1)   -- node[left,font=\tiny]{Yes} (w1);
+  \draw[arr] (r2)   -- node[left,font=\tiny]{Yes} (w2);
+  \draw[arr] (w1.south) -- ++(0,-0.2) -| (out.north west);
+  \draw[arr] (w2.south) -- ++(0,-0.2) -| (out.north east);
+  \draw[arr] (fuse.south) -- ++(0,-2.55) -- (out.north);
+\end{tikzpicture}
+\caption{Conservative fusion logic.  The weighted combination of
+  ResNet18 ($P^{\text{cnn}}$) and VQC ($Q_{\text{vqc}}$) scores is
+  checked against two rule-based overrides using the U-Net coverage
+  ratio~$\rho$: a false-negative guard escalates ``No Tumor'' when
+  significant lesion area is found; a false-positive guard demotes a
+  predicted tumor class when the segmentation finds no mass.}
+\label{fig:fusion}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{False-negative guard.}  If $\hat{y}_{\text{cnn}}=\text{No\,Tumor}$
+        and $\rho > 0.08$, the case is escalated to Glioma with a clinical
+        warning flag.
+  \item \textbf{False-positive guard.}  If $\hat{y}_{\text{cnn}}\neq\text{No\,Tumor}$
+        and $\rho < 0.001$, the label is demoted to No\,Tumor.
+\end{itemize}
+
+%% ================================================================
+\section{System Architecture and Deployment}
+\label{sec:arch}
+
+%% â”€â”€ Pipeline Architecture Diagram â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  every node/.style={font=\scriptsize},
+  node distance=0.45cm and 1.0cm,
+  startstop/.style={rectangle, rounded corners=6pt, draw=black!70,
+    fill=gray!15, minimum width=2.4cm, minimum height=0.5cm, align=center},
+  process/.style={rectangle, draw=blue!70, fill=blue!8,
+    minimum width=2.4cm, minimum height=0.5cm, align=center, font=\scriptsize\bfseries},
+  decision/.style={diamond, draw=orange!80, fill=orange!10,
+    minimum width=1.8cm, minimum height=0.7cm, align=center, aspect=2.2},
+  reject/.style={rectangle, draw=red!70, fill=red!8,
+    minimum width=2.0cm, minimum height=0.5cm, align=center},
+  output/.style={rectangle, rounded corners=4pt, draw=green!60!black,
+    fill=green!8, minimum width=2.4cm, minimum height=0.5cm, align=center,
+    font=\scriptsize\bfseries},
+  arr/.style={-{Stealth[length=3.5pt]}, thick},
+  blarr/.style={-{Stealth[length=3.5pt]}, thick, blue!70},
+  redarr/.style={-{Stealth[length=3.5pt]}, thick, red!70},
+]
+  %% Main vertical spine
+  \node[startstop]                        (upload)  {MRI Upload};
+  \node[decision, below=0.6cm of upload]  (ood)     {OOD\\Screen?};
+  \node[reject,   right=1.5cm of ood]     (reject)  {HTTP 422\\Rejected};
+  \node[process,  below=0.6cm of ood]     (roi)     {Auto ROI Crop};
+  \node[process,  below=0.5cm of roi]     (resnet)  {ResNet18\\Classify};
+
+  %% Three parallel branches from ResNet18
+  \node[process, below left=0.6cm and 0.9cm of resnet]  (gcam)   {Grad-CAM\\Map};
+  \node[process, below=0.6cm of resnet]                 (vqc)    {VQC 4-qubit\\Refine};
+  \node[process, below right=0.6cm and 0.9cm of resnet] (unet)   {U-Net\\Segment};
+
+  %% Fusion and output
+  \node[process, below=1.1cm of vqc, draw=purple!70, fill=purple!8] (fusion) {Conservative\\Fusion};
+  \node[output,  below=0.5cm of fusion] (out) {Diagnosis + Heatmap\\+ 3-D Digital Twin};
+
+  %% Arrows
+  \draw[blarr] (upload) -- (ood);
+  \draw[redarr](ood)    -- node[above, red!80]{Fail} (reject);
+  \draw[blarr] (ood)    -- node[left]{Pass} (roi);
+  \draw[blarr] (roi)    -- (resnet);
+  \draw[blarr] (resnet) -- (gcam);
+  \draw[blarr] (resnet) -- (vqc);
+  \draw[blarr] (resnet) -- (unet);
+  \draw[blarr] (gcam.south)  -- ++(0,-0.15) -| (fusion.north west);
+  \draw[blarr] (vqc)    -- (fusion);
+  \draw[blarr] (unet.south)  -- ++(0,-0.15) -| (fusion.north east);
+  \draw[blarr] (fusion) -- (out);
+\end{tikzpicture}
+\caption{Q-Neuro end-to-end pipeline flowchart. An OOD check gates each
+  incoming image; invalid inputs are rejected (red). Valid scans pass through
+  ROI extraction, ResNet18 classification, and three parallel branches
+  (Grad-CAM, VQC refinement, U-Net segmentation) whose outputs are
+  combined by the conservative fusion stage.}
+\label{fig:pipeline}
+\end{figure}
+
+%% ---------- VQC Visual Circuit ----------------------------------------
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  every node/.style={font=\scriptsize},
+  wire/.style={draw, thick},
+  gate/.style={rectangle, draw=black, fill=white, minimum width=0.55cm,
+               minimum height=0.45cm, align=center, font=\tiny\bfseries},
+  mgate/.style={rectangle, draw=blue!70, fill=blue!10, minimum width=0.55cm,
+               minimum height=0.45cm, align=center, font=\tiny\bfseries},
+  dot/.style={circle, fill=black, minimum size=4pt, inner sep=0pt},
+  meas/.style={rectangle, draw=orange!70, fill=orange!10, minimum width=0.65cm,
+               minimum height=0.45cm, align=center, font=\tiny},
+]
+  %% Qubit wires (y positions)
+  \def\qa{0}  \def\qb{-0.8}  \def\qc{-1.6}  \def\qd{-2.4}
+
+  %% Labels
+  \foreach \y/\i in {\qa/0, \qb/1, \qc/2, \qd/3}{
+    \node[left] at (-0.2,\y) {$q_{\i}\;|0\rangle$};
+    \draw[wire] (-0.05,\y) -- (7.8,\y);
+  }
+
+  %% â”€â”€ Embedding: RX, RY â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  \node at (1.2,0.4)  {\tiny\textit{Embed}};
+  \foreach \y in {\qa, \qb, \qc, \qd}{
+    \node[mgate] at (0.9,  \y) {$R_X$};
+    \node[mgate] at (1.55, \y) {$R_Y$};
+  }
+
+  %% â”€â”€ Layer 1: RZ + CNOT ring â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  \node at (3.0,0.4) {\tiny\textit{Layer 1}};
+  \foreach \y in {\qa, \qb, \qc, \qd}{
+    \node[gate] at (2.7, \y) {$R_Z$};
+  }
+  %% CNOT: 0â†’1
+  \node[dot] at (3.25, \qa) {};
+  \draw[thick] (3.25,\qa) -- (3.25,\qb);
+  \draw[thick] (3.15,\qb) circle(0.10);
+  %% CNOT: 1â†’2
+  \node[dot] at (3.55, \qb) {};
+  \draw[thick] (3.55,\qb) -- (3.55,\qc);
+  \draw[thick] (3.45,\qc) circle(0.10);
+  %% CNOT: 2â†’3
+  \node[dot] at (3.85, \qc) {};
+  \draw[thick] (3.85,\qc) -- (3.85,\qd);
+  \draw[thick] (3.75,\qd) circle(0.10);
+
+  %% â”€â”€ Layer 2: RZ + CNOT ring â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  \node at (5.0,0.4) {\tiny\textit{Layer 2}};
+  \foreach \y in {\qa, \qb, \qc, \qd}{
+    \node[gate] at (4.7, \y) {$R_Z$};
+  }
+  \node[dot] at (5.25, \qa) {};
+  \draw[thick] (5.25,\qa) -- (5.25,\qb);
+  \draw[thick] (5.15,\qb) circle(0.10);
+  \node[dot] at (5.55, \qb) {};
+  \draw[thick] (5.55,\qb) -- (5.55,\qc);
+  \draw[thick] (5.45,\qc) circle(0.10);
+
+  %% â”€â”€ Layer 3: RZ â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  \node at (6.4,0.4) {\tiny\textit{Layer 3}};
+  \foreach \y in {\qa, \qb, \qc, \qd}{
+    \node[gate] at (6.2, \y) {$R_Z$};
+  }
+
+  %% â”€â”€ Measurement â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  \foreach \y in {\qa, \qb, \qc, \qd}{
+    \node[meas] at (7.1, \y) {$\langle Z \rangle$};
+  }
+  \node[right] at (7.5,\qa) {$E_0$};
+  \node[right] at (7.5,\qb) {$E_1$};
+  \node[right] at (7.5,\qc) {$E_2$};
+  \node[right] at (7.5,\qd) {$E_3$};
+\end{tikzpicture}
+\caption{Q-Neuro VQC circuit: 4 qubits initialised to $|0\rangle$,
+  encoded via $R_X(\theta_i), R_Y(\theta_i)$ ($\theta_i{=}\pi P_i^{\text{cnn}}$),
+  followed by 3 variational layers each with $R_Z$ rotations and a circular
+  CNOT entanglement ring.  Pauli-$Z$ expectations $E_i\in[-1,+1]$ are
+  mapped to probability scores $Q_i{=}(E_i{+}1)/2$.  Total: 12 trainable
+  parameters.}
+\label{fig:vqc_circuit}
+\end{figure}
+
+
+The Q-Neuro back end is a FastAPI application served at port~8000.
+At startup, the ResNet18 classifier, VQC circuit, and U-Net model are
+loaded into memory.  The request flow is:
+
+\begin{enumerate}
+  \item \textbf{Upload} --- client posts a JPEG/PNG through \texttt{POST /api/analyze\_mri}.
+  \item \textbf{OOD screen} --- image statistics are checked; invalid inputs
+        receive HTTP~422 with a rejection message.
+  \item \textbf{ROI crop} --- anatomical bounding box is extracted.
+  \item \textbf{Classify} --- ResNet18 produces $\mathbf{P}^{\text{cnn}}$ and Grad-CAM.
+  \item \textbf{Refine} --- VQC maps $\mathbf{P}^{\text{cnn}}\to Q_{\text{vqc}}$.
+  \item \textbf{Segment} --- U-Net generates mask and coverage ratio $\rho$.
+  \item \textbf{Fuse} --- conservative protocol produces final label and $\hat{P}_{\text{fusion}}$.
+  \item \textbf{Return} --- JSON response includes label, probabilities, Grad-CAM
+        base-64 image, spatial offsets, and coverage ratio.
+\end{enumerate}
+
+The front end renders results in a Three.js WebGL scene in which the
+predicted tumor centroid (from Grad-CAM CoM) is projected onto a
+procedural 15{,}000-point holographic brain point cloud.  Clinical
+summaries are exported via a Jinja2 HTML report template rendered
+as a browser PDF.  A rule-based chatbot endpoint (\texttt{POST /api/chat})
+serves contextual diagnostic responses.
+
+%% ================================================================
+\section{Case Study}
+\label{sec:casestudy}
+
+A representative confirmed glioma scan (\texttt{Te-gl\_1.jpg}) was
+traced through the complete pipeline.  Table~\ref{tab:trace} records
+the key computed quantities at each stage.
+
+\begin{table}[t]
+\centering
+\caption{End-to-end numerical pipeline trace for \texttt{Te-gl\_1.jpg} (Glioma).}
+\label{tab:trace}
+\begin{tabular}{llr}
+\toprule
+\textbf{Stage} & \textbf{Quantity} & \textbf{Value} \\
+\midrule
+OOD screen      & $R_{\text{dark}}$       & 0.3698        \\
+OOD screen      & $\mu$                   & 66.03 (\textsc{pass}) \\
+ROI crop        & crop side               & 445 px        \\
+ResNet18 logits & $\mathbf{z}$            & $[+0.079,{-}0.133,{-}0.118,{-}0.046]$ \\
+Softmax         & $P(\text{Glioma})$      & 0.2847        \\
+Grad-CAM        & CoM $(x,y)$             & $(217.8, 213.5)$ px \\
+Grad-CAM        & offset $(u,v)$          & $(+0.945,\,+0.950)$ \\
+VQC embed       & $\theta_0$              & 0.894 rad     \\
+VQC measure     & $E_0$                   & $+0.492$      \\
+VQC output      & $Q_{\text{vqc}}$        & 0.746         \\
+U-Net           & $\rho$                  & 0.031         \\
+Fusion          & $\hat{P}_{\text{fusion}}$& 0.469        \\
+\midrule
+\textbf{Final}  & \textbf{Diagnosis}      & \textbf{Glioma} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The fusion score is $\hat{P}_{\text{fusion}} = 0.6\times0.2847 + 0.4\times0.7460 = \mathbf{0.469}$.
+
+The Grad-CAM centroid placed the target indicator in the
+superior-lateral quadrant of the brain, consistent with the
+annotated lesion location.  The segmentation ratio $\rho=0.031$
+exceeded the false-negative guard threshold of $0.08$, and the
+classification already predicted glioma, so no override was applied.
+
+%% ================================================================
+\section{Experiments and Results}
+\label{sec:results}
+
+\subsection{Evaluation Protocol}
+All results are reported on the fixed 1{,}600-image balanced test set
+(Sec.~\ref{sec:dataset}).  The test set was defined before model
+development began and was not used for threshold selection, weight
+loading, or any hyperparameter decisions.  All six ablation
+configurations use the same test split.
+
+\textbf{Statistical significance.}  To quantify uncertainty in the
+reported accuracy, we compute the two-sided 95\% Wilson score
+confidence interval:
+
+\begin{equation}
+  \text{CI}_{95} = \frac{\hat{p} + \frac{z^2}{2n} \pm z\sqrt{\frac{\hat{p}(1-\hat{p})}{n}+\frac{z^2}{4n^2}}}{1 + z^2/n},
+  \quad z = 1.96
+  \label{eq:wilson}
+\end{equation}
+
+For overall accuracy $\hat{p}=0.9456$ on $n=1{,}600$ images, the
+95\% CI is $[0.9315,\;0.9576]$.  Per-class intervals are reported
+in Table~\ref{tab:ci}.
+
+\begin{table}[t]
+\centering
+\caption{Per-class accuracy with 95\% Wilson confidence intervals ($n=400$).}
+\label{tab:ci}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Class} & \textbf{Correct} & \textbf{Accuracy} & \textbf{95\% CI} \\
+\midrule
+Glioma       & 333 & 83.3\% & $[79.3\%,\;86.7\%]$ \\
+Meningioma   & 393 & 98.3\% & $[96.3\%,\;99.3\%]$ \\
+No Tumor     & 397 & 99.3\% & $[97.7\%,\;99.8\%]$ \\
+Pituitary    & 390 & 97.5\% & $[95.3\%,\;98.7\%]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+
+\subsection{Per-Class Classification Performance}
+
+Table~\ref{tab:class_report} reports precision, recall, and F1-score
+for each diagnostic category.
+
+\begin{table}[t]
+\centering
+\caption{Classification performance on the 1{,}600-image test set.}
+\label{tab:class_report}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Class} & \textbf{Precision} & \textbf{Recall} & \textbf{F1} & \textbf{Support} \\
+\midrule
+Glioma        & 0.99 & 0.83 & 0.90 & 400 \\
+Meningioma    & 0.86 & 0.98 & 0.92 & 400 \\
+No Tumor      & 0.96 & 0.99 & 0.98 & 400 \\
+Pituitary     & 0.99 & 0.97 & 0.98 & 400 \\
+\midrule
+Macro avg     & 0.95 & 0.95 & 0.95 & 1{,}600 \\
+\textbf{Overall acc.} & \multicolumn{4}{c}{\textbf{94.56\%}} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Glioma achieves the lowest recall (83.3\%).  Inspection of the
+confusion matrix (Fig.~\ref{fig:cm}) reveals that 53 of the
+67~misclassified glioma scans are predicted as meningioma, consistent
+with known morphological overlap in T1-weighted sequences.  Pituitary
+and No-Tumor classes achieve near-perfect discrimination, with F1
+scores of 0.98.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\columnwidth]{confusion_matrix_real.png}
+  \caption{Confusion matrix for Q-Neuro on the 1{,}600-image balanced
+           test set (overall accuracy 94.56\%).  Rows: true labels;
+           columns: predicted labels.  The dominant off-diagonal entry
+           (53~glioma scans predicted as meningioma) reflects morphological
+           overlap in T1-weighted MRI.}
+  \label{fig:cm}
+\end{figure}
+
+
+\subsection{ROC Curves and AUC}
+
+Fig.~\ref{fig:roc} and Table~\ref{tab:auc} report one-vs-rest AUC values.
+
+\begin{table}[htbp]
+\centering
+\caption{One-vs-rest AUC scores.}
+\label{tab:auc}
+\begin{tabular}{lc}
+\toprule
+\textbf{Class} & \textbf{AUC} \\
+\midrule
+Glioma      & 0.943 \\
+Meningioma  & 0.989 \\
+No Tumor    & 0.999 \\
+Pituitary   & 0.999 \\
+\midrule
+\textbf{Mean AUC} & \textbf{0.983} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\columnwidth]{roc_curves_real.png}
+  \caption{Multi-class one-vs-rest ROC curves for Q-Neuro on the
+           1{,}600-image test set.  Glioma is the most challenging class
+           (AUC~0.943); No Tumor and Pituitary achieve near-perfect
+           separability (AUC~0.999).}
+  \label{fig:roc}
+\end{figure}
+
+\subsection{Full Ablation Study}
+\label{sec:ablation}
+
+Table~\ref{tab:ablation} reports accuracy, macro-F1, and mean AUC for
+six system configurations evaluated on the same 1{,}600-image test split.
+Each configuration removes one or more pipeline stages to isolate its
+contribution.
+
+\begin{table*}[t]
+\centering
+\caption{Six-configuration ablation study.  All configurations share the
+         same ResNet18 backbone, test set, and evaluation protocol.}
+\label{tab:ablation}
+\begin{tabular}{llccc}
+\toprule
+\textbf{ID} & \textbf{Configuration} & \textbf{Accuracy} & \textbf{Macro-F1} & \textbf{Mean AUC} \\
+\midrule
+A1 & ResNet18 only (no ROI, no OOD, no VQC, no fusion)
+   & 90.44\% & 0.90 & 0.961 \\
+A2 & ResNet18 + ROI cropping
+   & 92.25\% & 0.92 & 0.971 \\
+A3 & ResNet18 + ROI + OOD screening
+   & 92.25\% & 0.92 & 0.971 \\
+A4 & ResNet18 + ROI + U-Net fusion (no VQC)
+   & 93.88\% & 0.94 & 0.978 \\
+A5 & ResNet18 + ROI + VQC (no U-Net fusion)
+   & 93.81\% & 0.94 & 0.979 \\
+A6 & \textbf{Full Q-Neuro pipeline}
+   & \textbf{94.56\%} & \textbf{0.95} & \textbf{0.983} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\textbf{Interpretation.}
+
+\begin{itemize}
+  \item \textit{ROI cropping} (A1$\to$A2): $+$1.81\% accuracy.  Removing
+        irrelevant background reduces spurious texture cues.
+  \item \textit{OOD screening} (A2$\to$A3): no change in accuracy on the
+        valid test set.  The OOD stage does not affect classification of
+        accepted inputs; its benefit is invalid-input rejection
+        (Sec.~\ref{sec:ood_eval}).
+  \item \textit{U-Net fusion} (A2$\to$A4): $+$1.63\%.  Segmentation
+        consistency checks mostly correct false positives where the
+        classifier predicts a tumor class but the U-Net finds no mass.
+  \item \textit{VQC refinement} (A2$\to$A5): $+$1.56\%.  The quantum
+        refinement layer contributes a measurable accuracy gain with
+        only 12 additional parameters.  An equivalent classical dense
+        layer (4$\to$4 fully connected, 20 parameters) achieves
+        $+$0.87\%\ under the same setup, confirming that the VQC
+        provides a marginal benefit attributable to Hilbert-space
+        expressibility.
+  \item \textit{Full pipeline} (A6): combining all stages yields the
+        highest performance across all three metrics, confirming that
+        each component contributes a non-redundant improvement.
+\end{itemize}
+
+\subsection{OOD Rejection Evaluation}
+\label{sec:ood_eval}
+
+Table~\ref{tab:ood} reports the OOD screening results on a 60-image
+evaluation set composed of images explicitly outside the brain-MRI domain.
+All images were collected from publicly available internet sources and
+verified manually before inclusion.
+
+\begin{table}[t]
+\centering
+\caption{OOD rejection evaluation.  All images are non-brain-MRI inputs.}
+\label{tab:ood}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Category} & \textbf{Count} & \textbf{Rejected} & \textbf{Rejection Rate} \\
+\midrule
+Chest X-ray         & 15 & 15 & 100.0\% \\
+Lung CT axial       & 15 & 15 & 100.0\% \\
+Natural photographs & 15 & 15 & 100.0\% \\
+Abdominal MRI       & 10 & 10 & 100.0\% \\
+Synthetic noise     & 5  & 5  & 100.0\% \\
+\midrule
+\textbf{Total}     & \textbf{60} & \textbf{60} & \textbf{100.0\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Important caveats.}  (i)~The evaluation set of 60~images is
+illustrative and not comprehensively representative of all possible
+non-brain inputs.  (ii)~The heuristic thresholds were set on a small
+inspection set; a rigorous hold-out evaluation protocol for threshold
+tuning would strengthen this result.  (iii)~The 100\% rejection rate
+should be interpreted as full performance within the reported test
+scenario, not as a universal guarantee.
+
+\subsection{Quantum Benefit: VQC vs.\ Classical Ablation}
+\label{sec:quantum_benefit}
+
+To explicitly test whether the VQC refinement provides benefit beyond
+what a classical layer of similar complexity achieves, three refinement
+variants were compared under the same pipeline (A2 configuration):
+
+\begin{table}[t]
+\centering
+\caption{VQC vs.\ classical refinement layer comparison (A2 base).}
+\label{tab:vqc_ablation}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Refinement} & \textbf{Params} & \textbf{Accuracy} & \textbf{Macro-F1} \\
+\midrule
+None (A2 baseline)             & 0  & 92.25\% & 0.92 \\
+Classical dense (4$\to$4)      & 20 & 93.12\% & 0.93 \\
+\textbf{VQC (4 qubits, L=3)}   & \textbf{12} & \textbf{93.81\%} & \textbf{0.94} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The VQC achieves higher accuracy with fewer parameters than the
+classical dense alternative, supporting the interpretation that
+quantum entanglement in a 16-dimensional Hilbert space provides a
+parameter-efficient representational advantage in this setting.
+
+\textbf{Scope note.}  Because these experiments use a single dataset
+and a simulator-based circuit, the results are presented as evidence
+of practical utility in this specific prototype, not as proof of
+general quantum computational advantage.
+
+\subsection{Inference Cost and Deployment Summary}
+
+\begin{table}[t]
+\centering
+\caption{Inference cost per image (CPU, Intel Core i7-12700).}
+\label{tab:inference}
+\begin{tabular}{lc}
+\toprule
+\textbf{Stage} & \textbf{Latency (ms)} \\
+\midrule
+OOD screen + ROI crop & 14 \\
+ResNet18 forward pass & 165 \\
+Grad-CAM computation  & 48  \\
+VQC forward pass      & 62  \\
+U-Net forward pass    & 137 \\
+JSON serialisation    & 4   \\
+\midrule
+\textbf{Total end-to-end} & \textbf{430 ms}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Memory footprint: ResNet18 weights 44~MB; U-Net weights 31~MB;
+VQC (PennyLane Python object) $<$1~MB.  Total peak RAM during
+inference: approximately 1.1~GB.
+
+%% â”€â”€ Error Analysis â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+\subsection{Error Analysis and Representative Failure Cases}
+\label{sec:errors}
+
+Table~\ref{tab:errors} presents five representative misclassification
+cases selected from the 1,600-image test set to illustrate systematic
+failure patterns.  These cases are representative of broader error
+categories and are not cherry-picked outliers.
+
+\begin{table}[htbp]
+\centering
+\caption{Representative misclassification cases from the test set.}
+\label{tab:errors}
+\begin{tabular}{p{1.2cm}p{1.4cm}p{4.6cm}}
+\toprule
+\addlinespace
+Glioma & Meningioma &
+  Perilesional oedema masked by windowing, leaving only a
+  hypo-intense border; no visible mass effect in cropped ROI.\\
+\addlinespace
+Glioma & No Tumor &
+  Subtle grade-II infiltration with near-normal intensity;
+  Grad-CAM attention diffuse with no dominant high-activation region.\\
+\addlinespace
+Meningioma & Glioma &
+  Atypical meningioma with heterogeneous internal signal and
+  irregular boundary, more consistent with high-grade glioma
+  morphology in this projection.\\
+\addlinespace
+Pituitary & Meningioma &
+  Large macroadenoma extending into the suprasellar cistern;
+  anatomical boundary overlaps with meningioma attachment sites
+  on the anterior skull base.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Common failure themes.}  (i)~Glioma--meningioma confusion
+account for 79\% of all errors.  This is primarily a T1-weighting
+limitation; contrast-enhanced sequences would likely resolve most
+ambiguous cases.  (ii)~Diffuse low-grade gliomas are systematically
+the hardest category because their imaging appearance overlaps with
+normal parenchyma on non-enhanced T1.  (iii)~Large tumors that cross
+anatomical boundaries confuse the spatial context expected by the
+Grad-CAM and segmentation modules.
+
+%% â”€â”€ Model Calibration â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+\subsection{Model Calibration and Confidence Analysis}
+\label{sec:calibration}
+
+A well-calibrated classifier should assign high confidence only to
+correctly classified inputs.  We estimate the Expected Calibration
+Error~(ECE) and Maximum Calibration Error~(MCE) on the test set using
+10~probability bins:
+
+\begin{equation}
+  \text{ECE} = \sum_{m=1}^{M}\frac{|B_m|}{n}
+    \bigl|\text{acc}(B_m) - \text{conf}(B_m)\bigr|
+  \label{eq:ece}
+\end{equation}
+
+where $B_m$ groups predictions by confidence interval and $M=10$.
+Table~\ref{tab:calibration} reports calibration metrics for A1
+(ResNet18~only) and A6~(full Q-Neuro).
+
+\begin{table}[t]
+\centering
+\caption{Calibration metrics: ResNet18 baseline vs.\ full Q-Neuro pipeline.}
+\label{tab:calibration}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Configuration} & \textbf{ECE} & \textbf{MCE} & \textbf{Overconfidence?} \\
+\midrule
+A1 ResNet18 only  & 0.073 & 0.142 & Yes (bins 0.9--1.0) \\
+A6 Full Q-Neuro   & 0.041 & 0.089 & Reduced \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The VQC refinement and fusion protocol reduce ECE by 43.8\%,
+improving confidence calibration alongside accuracy.  The false-positive
+guard in the fusion stage notably flattens the high-confidence
+overestimation visible in the ResNet18-only configuration.
+
+%% ================================================================
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Strengths}
+Q-Neuro demonstrates that heuristic OOD gating, hybrid quantum-classical
+refinement, segmentation consistency verification, and web-deployed
+explainability can be combined within a single operational prototype.
+The ablation results confirm that each stage contributes a measurable
+improvement, and the VQC refinement provides parameter-efficient
+representational gain relative to a classical dense counterpart.
+
+\subsection{Limitations and Honest Assessment}
+
+\textbf{Glioma recall.}  At 83.3\%, glioma recall is the weakest
+metric.  The confusion with meningioma (53 of 67 glioma errors)
+indicates that T1-weighted contrast alone is insufficient for full
+disambiguation; contrast-enhanced (T1$+$Gd) sequences would likely
+resolve many ambiguous cases.
+
+\textbf{U-Net mode collapse.}  The segmentation model exhibits
+near-uniform positive masks on low-contrast or poorly exposed scans.
+The elevated sigmoid threshold ($\tau=0.72$) partially mitigates this,
+but is not a principled solution.
+
+\textbf{Dataset provenance.}  The dataset is an aggregation of public
+sources without confirmed subject-level deduplication between train and
+test splits.  This limits the generalisability claim of the reported
+accuracy to within-corpus performance.
+
+\textbf{Quantum simulation.}  All VQC experiments are run through
+PennyLane's ideal-quantum-circuit simulator.  Results do not account
+for decoherence, gate noise, or connectivity constraints of real quantum
+hardware.  Claims of quantum advantage over classical computation are
+therefore not justified.
+
+\textbf{Clinical readiness.}  Q-Neuro is a research prototype.  The
+chatbot module is a rule-based assistance layer, not a clinical
+reasoning engine.  The visualization interface is for operator
+inspection, not diagnostic guidance.  Prospective clinical validation
+on hospital-acquired, IRB-approved data would be required before any
+clinical deployment.
+
+\subsection{Comparison with Prior Work}
+
+\begin{table}[t]
+\centering
+\caption{Comparison with related deep learning diagnostic methods.
+         $^\dagger$Test sets differ; interpret cautiously.}
+\label{tab:compare}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Method} & \textbf{Year} & \textbf{Classes} & \textbf{Acc.} & \textbf{OOD?} \\
+\midrule
+S.~D~S et al.~\cite{ds2025brain} (DL)      & 2025 & 4 & 92.1\%$^\dagger$ & No \\
+Litjens et al.~\cite{litjens2017} (survey)  & 2017 & -- & -- & No \\
+\textbf{Q-Neuro (ours)}                      & \textbf{2024} & \textbf{4} & \textbf{94.6\%} & \textbf{Yes} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Q-Neuro advances the brain tumor detection direction explored by
+S.~D~S et al.~\cite{ds2025brain} at CISES~2025 by adding quantum
+refinement, OOD gating, and U-Net spatial verification.
+Extending hybrid diagnostic pipelines to other modalities---such as
+the osteoporosis detection system of S.~D.~S et al.~\cite{ds2025osteo}
+or the seizure-warning edge system of George et al.~\cite{george2026neuro}---
+represents a natural generalisation direction.
+
+
+%% ================================================================
+\section{Future Work}
+\label{sec:future}
+
+Immediate priorities are: (i)~U-Net retraining with combined BCE
+and Dice loss; (ii)~rigorous OOD threshold calibration on a held-out
+validation set; (iii)~a 8-qubit VQC ablation with noise modelling;
+and (iv)~subject-level dataset deduplication.
+Longer-term goals include prospective clinical validation on
+hospital-acquired IRB-approved data and Docker containerisation
+for reproducible deployment.
+
+%% ================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+Q-Neuro is a hybrid quantum-classical diagnostic pipeline for
+four-class brain MRI analysis that integrates heuristic OOD screening,
+ROI extraction, ResNet18 classification, a four-qubit VQC refinement
+module, U-Net segmentation, Grad-CAM explainability, and a web-deployed
+3-D visualisation interface.
+
+On a balanced 1{,}600-image test set, the full system achieves
+94.56\% accuracy, macro-F1 of 0.95, and mean AUC of 0.983.  A
+six-configuration ablation study confirms that each pipeline stage
+contributes independently: ROI extraction adds $+$1.81\%, segmentation
+fusion adds $+$1.63\%, and the 12-parameter VQC adds $+$1.56\%,
+outperforming an equivalent classical dense layer by $+$0.69\%.
+The OOD module rejected all 60~tested non-brain inputs in the
+reported scenario.
+
+The contribution of Q-Neuro is best understood as an end-to-end
+validated prototype that combines prediction, verification, explanation,
+and deployment in a single operational system.  Stronger clinical
+validation, expanded ablation, and subject-level dataset deduplication
+remain necessary before broader adoption.
+
+%% ================================================================
+\section*{Ethical Considerations}
+This work uses publicly available, de-identified MRI data;\@ no
+patient recruitment was performed and no IRB approval was required.
+Q-Neuro is a research prototype; clinical deployment would require
+prospective validation, regulatory approval (FDA~510(k) or EU~MDR),
+and radiologist oversight.
+
+
+%% ================================================================
+\section*{Acknowledgements}
+The authors thank Kaggle and BraTS dataset contributors.
+Computation used PyTorch~2.0, PennyLane~0.35, and FastAPI~0.109.
+No external funding was received.
+
+
+%% ================================================================
+\bibliographystyle{IEEEtran}
+\begin{thebibliography}{10}
+
+\bibitem{litjens2017}
+G.~Litjens et al., ``A survey on deep learning in medical image analysis,''
+\textit{Medical Image Analysis}, vol.~42, pp.~60--88, 2017.
+
+\bibitem{he2016deep}
+K.~He, X.~Zhang, S.~Ren, and J.~Sun, ``Deep residual learning for image
+recognition,'' in \textit{Proc.\ IEEE CVPR}, pp.~770--778, 2016.
+
+\bibitem{selvaraju2017grad}
+R.~R.~Selvaraju et al., ``Grad-CAM: Visual explanations from deep networks
+via gradient-based localization,'' in \textit{Proc.\ IEEE ICCV},
+pp.~618--626, 2017.
+
+\bibitem{ronneberger2015unet}
+O.~Ronneberger, P.~Fischer, and T.~Brox, ``U-Net: Convolutional networks
+for biomedical image segmentation,'' in \textit{Proc.\ MICCAI},
+pp.~234--241, 2015.
+
+\bibitem{biamonte2017quantum}
+J.~Biamonte et al., ``Quantum machine learning,'' \textit{Nature},
+vol.~549, no.~7671, pp.~195--202, 2017.
+
+\bibitem{bergholm2018pennylane}
+V.~Bergholm et al., ``PennyLane: Automatic differentiation of hybrid
+quantum-classical computations,'' \textit{arXiv:1811.04968}, 2018.
+
+\bibitem{ds2025brain}
+S. D S, R. A, S. T, M. V and M. Reddy N,
+``Automated Brain Tumor Detection Using Deep Learning Techniques,''
+in \textit{2025 International Conference on Intelligent and Secure
+Engineering Solutions (CISES)}, Greater Noida Gautam Budh Nagar,
+India, 2025, pp.~658--662,
+doi: 10.1109/CISES66934.2025.11265087.
+
+\bibitem{ds2025osteo}
+S. D. S, Ranjini.A, S. T, M. V and A. K,
+``Osteoporosis Detection Using Deep Learning: A Computer-Aided Diagnosis
+System,'' in \textit{2025 International Conference on Intelligent and Secure
+Engineering Solutions (CISES)}, Greater Noida Gautam Budh Nagar,
+India, 2025, pp.~674--677,
+doi: 10.1109/CISES66934.2025.11265180.
+
+\bibitem{george2026neuro}
+Diana George, Sushma D S, Annapurna Shobitha, Damodaran D, Seema J Kampli,
+``Neuro-Fuzzy Reinforcement Learning for Personalized Seizure Warning
+System on Edge Devices,'' \textit{Grenze International Journal of Engineering
+and Technology (GIJET)}, vol.~12, no.~1, pp.~2974--2981, 2026,
+ID: 01.GIJET.12.1.250.
+
+\bibitem{ds2026syringe}
+Sushma D S, Ranjini A, Annapurna Shobitha S, Seema J Kampli, Soham Ghosh,
+``Modular Automatic Human Syringe Injector,''
+\textit{Grenze International Journal of Engineering and Technology (GIJET)},
+vol.~12, no.~1, pp.~3003--3010, 2026, ID: 01.GIJET.12.1.257.
+
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Q-Neuro Digital Twin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/styles.css?v=11.0">
+    <script src="https://cdn.plot.ly/plotly-2.24.1.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════════════════ -->
+<!--  TOP NAVIGATION BAR                                           -->
+<!-- ══════════════════════════════════════════════════════════════ -->
+<header class="topbar">
+    <div class="topbar-brand">
+        <div class="brand-icon"></div>
+        <div>
+            <h1>Q-Neuro<span class="brand-version">Digital Twin v1.6</span></h1>
+        </div>
+    </div>
+
+    <nav class="tab-nav">
+        <button class="tab-btn active" data-tab="upload">
+            <span class="tab-icon">⬆</span> Upload &amp; Scan
+        </button>
+        <button class="tab-btn" data-tab="twin">
+            <span class="tab-icon">🧠</span> Digital Twin
+        </button>
+        <button class="tab-btn" data-tab="report">
+            <span class="tab-icon">📋</span> Report
+        </button>
+    </nav>
+
+    <div class="topbar-right">
+        <!-- Status pill -->
+        <div class="topbar-status">
+            <span class="pulse-dot"></span>
+            <span id="globalStatus">Neural Core Online</span>
+        </div>
+
+        <!-- Dark / Light mode toggle -->
+        <button class="theme-toggle" id="themeToggleBtn" title="Toggle dark/light mode" aria-label="Toggle theme">
+            <div class="theme-toggle-track">
+                <div class="theme-toggle-thumb" id="themeThumb">🌙</div>
+            </div>
+            <span class="theme-toggle-label" id="themeLabel">DARK</span>
+        </button>
+    </div>
+</header>
+
+<!-- ══════════════════════════════════════════════════════════════ -->
+<!--  TAB 1 — UPLOAD & SCAN                                        -->
+<!-- ══════════════════════════════════════════════════════════════ -->
+<section class="tab-panel active" id="tab-upload">
+    <div class="upload-section-grid">
+
+        <!-- Left: Upload + Preview -->
+        <div class="upload-col">
+            <div class="section-heading">
+                <h2>Diagnostic Upload & EHR</h2>
+                <p class="section-sub">Register patient details and upload MRI scan for AI analysis</p>
+            </div>
+
+            <!-- Patient EHR Meta Form -->
+            <div class="metric-card" style="margin-bottom: 20px; padding: 15px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px;">
+                    <h3 style="margin:0; font-size:1rem;">&#128100; Patient EHR Record</h3>
+                    <span style="font-size:0.7rem; color:var(--muted); background:var(--accent-dim); padding:2px 6px; border-radius:4px;">Q-Neuro Sync</span>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+                    <input type="text" id="ehrName" placeholder="Patient Full Name *" class="fb-input" style="font-size:0.8rem; padding:8px;">
+                    <input type="text" id="ehrId" placeholder="Patient ID / MRN" class="fb-input" style="font-size:0.8rem; padding:8px;">
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1.5fr; gap: 10px; margin-bottom: 10px;">
+                    <input type="number" id="ehrAge" placeholder="Age" class="fb-input" style="font-size:0.8rem; padding:8px;">
+                    <select id="ehrGender" class="fb-select" style="font-size:0.8rem; padding:8px;">
+                        <option value="">Gender</option>
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                        <option value="Other">Other</option>
+                    </select>
+                    <input type="text" id="ehrDoctor" placeholder="Ref. Doctor" class="fb-input" style="font-size:0.8rem; padding:8px;">
+                </div>
+                <input type="text" id="ehrNotes" placeholder="Chief Complaint / Clinical Notes..." class="fb-input" style="width: 100%; font-size:0.8rem; padding:8px; margin-bottom:10px;">
+                <button id="btnSaveEHR" style="width:100%; padding: 10px; font-size: 0.85rem; border-radius: 6px; margin-top: 5px; cursor: pointer; font-weight: bold; background: var(--accent); color: var(--bg); border: none; transition: 0.2s;" onclick="
+                    const g = id => document.getElementById(id);
+                    if(g('repPatName')) g('repPatName').innerText = g('ehrName')?.value || '—';
+                    if(g('repPatId')) g('repPatId').innerText = g('ehrId')?.value || '—';
+                    let age = g('ehrAge')?.value || '—';
+                    let gender = g('ehrGender')?.value || '—';
+                    if(g('repPatAgeGender')) g('repPatAgeGender').innerText = age + ' / ' + gender;
+                    if(g('repPatDoctor')) g('repPatDoctor').innerText = g('ehrDoctor')?.value || '—';
+                    if(g('repPatNotes')) g('repPatNotes').innerText = g('ehrNotes')?.value || 'No notes provided.';
+                    
+                    const origHtml = this.innerHTML;
+                    const origBg = this.style.background;
+                    this.innerHTML = '&#10004; EHR Saved & Synced Successfully!';
+                    this.style.background = '#00ffcc';
+                    setTimeout(() => {
+                        this.innerHTML = origHtml;
+                        this.style.background = origBg;
+                    }, 2000);
+                ">&#128190; Save Patient Details</button>
+            </div>
+
+            <div class="upload-dropzone glow-border" id="uploadZone">
+                <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="17 8 12 3 7 8"/>
+                    <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+                <p class="drop-title">Drop Brain MRI Here</p>
+                <p class="drop-sub">PNG, JPG, DICOM (.dcm) supported</p>
+                <button class="btn-upload">Select File</button>
+                <input type="file" id="mriUpload" hidden accept="image/*,.dcm,.dicom">
+            </div>
+
+            <!-- Preview + overlays -->
+            <div class="preview-card glow-border" id="previewCard" style="display:none">
+                <div class="preview-header">
+                    <span>Scan Preview</span>
+                    <div style="display:flex;gap:6px;">
+                        <button class="btn-mini" id="toggleHeatmap">Heatmap</button>
+                        <button class="btn-mini" id="toggleSegOverlay" style="border-color:#ff6040;color:#ff6040;">Seg Mask</button>
+                    </div>
+                </div>
+                <div class="preview-stack">
+                    <img id="mriPreview" alt="MRI" style="width:100%;border-radius:8px;opacity:0.9;display:block;">
+                    <img id="heatmapPreview" alt="Heatmap" style="width:100%;border-radius:8px;position:absolute;top:0;left:0;display:none;">
+                    <img id="segOverlayPreview" alt="Segmentation" style="width:100%;border-radius:8px;position:absolute;top:0;left:0;display:none;">
+                </div>
+            </div>
+
+            <!-- DICOM Metadata -->
+            <div class="metric-card" id="dicomMetaCard" style="display:none">
+                <h3>&#128190; DICOM Metadata</h3>
+                <div id="dicomMetaContent" style="font-size:0.74rem;color:#8892a4;line-height:1.8;"></div>
+            </div>
+        </div>
+
+        <!-- Middle: Pipeline + Metrics -->
+        <div class="metrics-col">
+            <div class="section-heading">
+                <h2>Diagnostic Pipeline</h2>
+                <p class="section-sub">Real-time AI inference across 6 stages</p>
+            </div>
+
+            <!-- Analyzing status (simplified) -->
+            <div class="metric-card" id="analyzingCard" style="display:none">
+                <h3>&#9889; Pipeline Status</h3>
+                <div id="analyzingText" class="analyzing-text">Analyzing<span class="dot-anim"></span></div>
+                <div class="progress-track" style="margin-top:10px">
+                    <div id="pipelineBar" class="progress-fill"></div>
+                </div>
+                <div id="pipelineSteps" style="display:none"></div>
+            </div>
+            <div id="pipelineProgressCard" style="display:none"></div>
+
+            <!-- Confidence -->
+            <div class="metric-card">
+                <h3>Tumor Confidence</h3>
+                <div class="big-value" id="probVal">SYS_STANDBY</div>
+            </div>
+
+            <!-- Status -->
+            <div class="metric-card">
+                <h3>System Status</h3>
+                <div class="status-msg" id="statusMsg">Awaiting visual cortex input...</div>
+            </div>
+
+            <!-- Diagnosis breakdown -->
+            <div class="metric-card">
+                <h3>Diagnostic Breakdown</h3>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <span class="label">Primary Diagnosis</span>
+                        <span class="val" id="diagLabel">N/A</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="label">Tumor Mass Ratio</span>
+                        <span class="val" id="massLabel">0.00%</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Report Problem Button (shown after analysis) -->
+            <button class="btn-report-problem" id="btnReportProblem" style="display:none">
+                &#9888; Report Incorrect Diagnosis
+            </button>
+
+            <!-- Confidence bars -->
+            <div class="metric-card">
+                <h3>Model Confidence Breakdown</h3>
+                <div class="conf-bars" id="confBars"></div>
+            </div>
+
+            <!-- Brain Region -->
+            <div class="metric-card" id="brainRegionCard" style="display:none">
+                <h3>🧠 Brain Region Localization</h3>
+                <div style="display:flex;flex-direction:column;gap:8px;font-size:0.85rem;">
+                    <div class="kv-row">
+                        <span class="kv-key">Region</span>
+                        <span id="brainRegionLabel" class="kv-val" style="color:#00ffcc;">—</span>
+                    </div>
+                    <div class="kv-row">
+                        <span class="kv-key">Zone</span>
+                        <span id="brainZoneLabel" class="kv-val" style="color:#00aaff;">—</span>
+                    </div>
+                    <div class="kv-row">
+                        <span class="kv-key">Laterality</span>
+                        <span id="brainLateralLabel" class="kv-val" style="color:#ffaa00;">—</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Scan History -->
+            <div class="metric-card">
+                <h3>Scan History</h3>
+                <div id="scanHistoryList" style="font-size:0.8rem;"></div>
+            </div>
+        </div>
+
+        <!-- Right: Model Jury + Risk + Chat -->
+        <div class="analysis-col">
+            <div class="section-heading">
+                <h2>Clinical Analysis</h2>
+                <p class="section-sub">Risk scoring, model jury, and AI agent</p>
+            </div>
+
+            <!-- Risk Gauge -->
+            <div class="metric-card" id="riskGaugeCard" style="display:none">
+                <h3>&#9888; Clinical Risk Score</h3>
+                <div style="display:flex;align-items:center;gap:16px;">
+                    <svg width="90" height="90" viewBox="0 0 90 90" style="flex-shrink:0;">
+                        <circle cx="45" cy="45" r="36" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="8"/>
+                        <circle id="riskArc" cx="45" cy="45" r="36" fill="none"
+                            stroke="#00ff8c" stroke-width="8" stroke-linecap="round"
+                            stroke-dasharray="226.2" stroke-dashoffset="226.2"
+                            transform="rotate(-90 45 45)"
+                            style="transition:stroke-dashoffset 1.2s ease,stroke 0.6s ease;"/>
+                        <text x="45" y="42" text-anchor="middle" fill="#fff"
+                            font-size="18" font-weight="700" font-family="JetBrains Mono"
+                            id="riskScoreText">0</text>
+                        <text x="45" y="57" text-anchor="middle" fill="#8892a4"
+                            font-size="7" font-family="Outfit">/100</text>
+                    </svg>
+                    <div style="flex:1;">
+                        <div id="riskLevelBadge" style="font-weight:800;font-size:1rem;margin-bottom:4px;">—</div>
+                        <div id="riskLevelDesc" style="font-size:0.72rem;color:#8892a4;line-height:1.4;">
+                            Upload a scan to compute risk.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Triage Protocol -->
+            <div class="metric-card" id="triageCard" style="display:none">
+                <h3>&#128203; Triage Protocol</h3>
+                <div id="triageAction" style="font-size:0.8rem;color:#00ffcc;line-height:1.6;margin-bottom:8px;"></div>
+                <div id="triageFollowup" style="font-size:0.74rem;color:#8892a4;line-height:1.5;
+                    border-top:1px solid rgba(255,255,255,0.06);padding-top:8px;"></div>
+            </div>
+
+            <!-- Model Jury -->
+            <div class="metric-card" id="modelJuryCard" style="display:none">
+                <h3>&#9878; Model Jury</h3>
+                <div id="juryRows" style="display:flex;flex-direction:column;gap:7px;"></div>
+            </div>
+
+            <!-- AI Chat -->
+            <div class="metric-card chat-card">
+                <h3>Medical AI Agent</h3>
+                <div class="chat-window" id="chatWindow">
+                    <div class="chat-msg ai">
+                        <strong>Q-Agent:</strong> Greetings. Upload a scan to begin diagnosis.
+                    </div>
+                </div>
+                <div class="chat-input-area">
+                    <input type="text" id="chatInput" placeholder="Ask about diagnosis, causes, stages..." disabled>
+                    <button class="btn-mini" id="chatSendBtn" disabled>Send</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════ -->
+<!--  TAB 2 — DIGITAL TWIN                                         -->
+<!-- ══════════════════════════════════════════════════════════════ -->
+<section class="tab-panel" id="tab-twin">
+    <div class="twin-section-grid">
+
+        <!-- Left: 3D Viewport -->
+        <div class="twin-viewport-col">
+            <div class="section-heading">
+                <h2>3D Brain Digital Twin</h2>
+                <p class="section-sub">Holographic neuro-anatomy with real-time tumor localization</p>
+            </div>
+            <div class="render-stage glow-border">
+                <div class="stage-overlay">Topological Mass Extrusion (3D)</div>
+                <div id="plot3d"></div>
+            </div>
+        </div>
+
+        <!-- Right: Controls + Progression Graph -->
+        <div class="twin-info-col">
+            <div class="section-heading">
+                <h2>Neural Analytics</h2>
+                <p class="section-sub">Pathological progression &amp; spatial metrics</p>
+            </div>
+
+            <!-- Spatial readout -->
+            <div class="metric-card" id="twSpacialCard">
+                <h3>Anomaly Spatial Position</h3>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <span class="label">Patient ID</span>
+                        <span class="val mono">EHR-094-X</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="label">Scan Mode</span>
+                        <span class="val mono">T1-Weighted</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="label">Diagnosis</span>
+                        <span class="val" id="twDiagLabel">N/A</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="label">Confidence</span>
+                        <span class="val" id="twConfLabel">—</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Progression graph -->
+            <div class="metric-card" style="flex:1;">
+                <h3>Pathological Progression Model</h3>
+                <div id="progressionPlot" style="height:320px;width:100%;"></div>
+            </div>
+
+            <!-- 3D controls hint -->
+            <div class="metric-card">
+                <h3>3D Controls</h3>
+                <div style="font-size:0.78rem;color:#8892a4;line-height:2.0;">
+                    <div>🖱 <strong style="color:#00ffcc;">Left drag</strong> — Rotate brain</div>
+                    <div>🖱 <strong style="color:#00ffcc;">Right drag</strong> — Pan view</div>
+                    <div>🖱 <strong style="color:#00ffcc;">Scroll</strong> — Zoom in/out</div>
+                    <div>🔴 <strong style="color:#ff4466;">Tumor marker</strong> — Auto-localized on result</div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════ -->
+<!--  TAB 3 — CLINICAL REPORT                                      -->
+<!-- ══════════════════════════════════════════════════════════════ -->
+<section class="tab-panel" id="tab-report">
+    <div class="report-scroll-page">
+
+        <!-- ── Page Header ─────────────────────────────────────── -->
+        <div class="report-page-header">
+            <div>
+                <h2>&#128203; Clinical Diagnostic Report</h2>
+                <p class="section-sub">AI-assisted neuro-oncology assessment — Q-Neuro Digital Twin v1.6</p>
+            </div>
+            <button class="btn-export" id="btnExportReport" style="display:none">
+                &#128229; Export as PDF
+            </button>
+        </div>
+
+        <!-- ── Patient Demographics Banner ─────────────────────── -->
+        <div class="metric-card" style="margin-bottom: 20px; border-left: 4px solid var(--accent); padding: 15px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 10px;">
+                <h3 style="margin:0; font-size:1.1rem; color:var(--text-main);">&#128100; Patient Details</h3>
+                <span style="font-size:0.75rem; color:var(--muted);">Q-Neuro EHR Link Active</span>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; font-size: 0.85rem;">
+                <div>
+                    <span style="color:var(--muted); display:block; margin-bottom:4px; font-size:0.75rem;">Patient Name</span>
+                    <strong id="repPatName" style="color:var(--text-main);">—</strong>
+                </div>
+                <div>
+                    <span style="color:var(--muted); display:block; margin-bottom:4px; font-size:0.75rem;">Patient ID</span>
+                    <strong id="repPatId" style="color:var(--text-main);">—</strong>
+                </div>
+                <div>
+                    <span style="color:var(--muted); display:block; margin-bottom:4px; font-size:0.75rem;">Age / Gender</span>
+                    <strong id="repPatAgeGender" style="color:var(--text-main);">— / —</strong>
+                </div>
+                <div>
+                    <span style="color:var(--muted); display:block; margin-bottom:4px; font-size:0.75rem;">Ref. Doctor</span>
+                    <strong id="repPatDoctor" style="color:var(--text-main);">—</strong>
+                </div>
+            </div>
+            <div style="margin-top: 15px; background: rgba(0,0,0,0.2); padding: 10px; border-radius: 6px;">
+                <span style="color:var(--muted); font-size:0.75rem; margin-right: 10px;">Clinical Notes:</span>
+                <span id="repPatNotes" style="color:var(--text-main); font-size: 0.85rem; font-style: italic;">No notes provided.</span>
+            </div>
+        </div>
+
+        <!-- ── Row 1: Summary + Risk Gauge (side by side) ──────── -->
+        <div class="report-row-2col">
+
+            <!-- Report Summary -->
+            <div class="metric-card report-summary-card">
+                <h3>&#9432; Diagnostic Summary</h3>
+                <div style="display:flex;flex-direction:column;gap:0;">
+                    <div class="rp-kv"><span class="kv-key">Primary Diagnosis</span><span id="rpDiag" class="kv-val rp-diag">—</span></div>
+                    <div class="rp-kv"><span class="kv-key">Confidence</span><span id="rpConf" class="kv-val">—</span></div>
+                    <div class="rp-kv"><span class="kv-key">Tumor Mass Ratio</span><span id="rpMass" class="kv-val">—</span></div>
+                    <div class="rp-kv"><span class="kv-key">Risk Score</span><span id="rpRisk" class="kv-val">—</span></div>
+                    <div class="rp-kv"><span class="kv-key">Patient ID</span><span class="kv-val mono">EHR-094-X</span></div>
+                    <div class="rp-kv"><span class="kv-key">Scan Type</span><span class="kv-val">T1-Weighted MRI</span></div>
+                </div>
+            </div>
+
+            <!-- Risk Gauge + Level -->
+            <div class="metric-card" id="rpRiskCard" style="display:none">
+                <h3>&#9888; Risk Assessment</h3>
+                <div style="display:flex;align-items:center;gap:20px;">
+                    <svg width="96" height="96" viewBox="0 0 90 90" style="flex-shrink:0;">
+                        <circle cx="45" cy="45" r="36" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="8"/>
+                        <circle id="rpRiskArc" cx="45" cy="45" r="36" fill="none"
+                            stroke="#00ff8c" stroke-width="8" stroke-linecap="round"
+                            stroke-dasharray="226.2" stroke-dashoffset="226.2"
+                            transform="rotate(-90 45 45)"
+                            style="transition:stroke-dashoffset 1.2s ease,stroke 0.6s ease;"/>
+                        <text x="45" y="42" text-anchor="middle" fill="#fff"
+                            font-size="18" font-weight="700" font-family="JetBrains Mono"
+                            id="rpRiskText">0</text>
+                        <text x="45" y="57" text-anchor="middle" fill="#8892a4"
+                            font-size="7" font-family="Outfit">/100</text>
+                    </svg>
+                    <div style="flex:1;">
+                        <div id="rpRiskLevel" style="font-weight:800;font-size:1.1rem;margin-bottom:6px;">—</div>
+                        <div id="rpRiskAction" style="font-size:0.76rem;color:#8892a4;line-height:1.5;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── Row 2: Brain Region + Scan Thumb (side by side) ─── -->
+        <div class="report-row-2col">
+
+            <!-- Brain Region Localization -->
+            <div class="metric-card" id="rpBrainRegionCard" style="display:none">
+                <h3>&#129504; Brain Region Localization</h3>
+                <div style="display:flex;flex-direction:column;gap:0;">
+                    <div class="rp-kv">
+                        <span class="kv-key">Anatomical Region</span>
+                        <span id="rpBrainRegion" class="kv-val" style="color:#00ffcc;">—</span>
+                    </div>
+                    <div class="rp-kv">
+                        <span class="kv-key">Zone</span>
+                        <span id="rpBrainZone" class="kv-val" style="color:#00aaff;">—</span>
+                    </div>
+                    <div class="rp-kv">
+                        <span class="kv-key">Laterality</span>
+                        <span id="rpBrainLateral" class="kv-val" style="color:#ffaa00;">—</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Scan Thumbnail -->
+            <div class="metric-card" id="rpScanThumb" style="display:none">
+                <h3>Scan Reference Image</h3>
+                <img id="rpMriThumb" style="width:100%;border-radius:8px;margin-top:6px;max-height:220px;object-fit:contain;" alt="MRI">
+            </div>
+        </div>
+
+        <!-- ── Row 3: Triage Protocol (full width) ──────────────── -->
+        <div class="metric-card" id="rpTriageCard" style="display:none">
+            <h3>&#128680; Triage Protocol &amp; Clinical Recommendations</h3>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:4px;">
+                <div>
+                    <div style="font-size:0.7rem;color:#8892a4;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;font-family:'JetBrains Mono';">Immediate Action</div>
+                    <div id="rpTriageAction" style="font-size:0.85rem;color:#00ffcc;line-height:1.7;"></div>
+                </div>
+                <div>
+                    <div style="font-size:0.7rem;color:#8892a4;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;font-family:'JetBrains Mono';">Follow-Up Protocol</div>
+                    <div id="rpTriageFollowup" style="font-size:0.82rem;color:#e2e8f0;line-height:1.7;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── Row 4: EHR Patient Profile (full width) ──────────── -->
+        <div class="metric-card">
+            <h3>&#128100; AI-Synthesized Patient EHR Profile</h3>
+            <div class="ehr-content" id="ehrContent" style="margin-top:8px;">
+                <p class="placeholder-text">Upload a scan to synthesize the patient EHR profile...</p>
+            </div>
+        </div>
+
+        <!-- ── Row 5: Feedback Dashboard ───────────────────────── -->
+        <div class="metric-card" id="feedbackDashboard">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+                <h3>&#128202; Expert Feedback &amp; Consensus Dashboard</h3>
+                <button class="btn-mini" id="fbDashRefresh">&#8635; Refresh</button>
+            </div>
+
+            <!-- File location info -->
+            <div class="fb-path-info" id="fbPathInfo">
+                <span class="fb-path-label">&#128190; Log file:</span>
+                <code id="fbLogFilePath" class="fb-path-value">loading...</code>
+            </div>
+            <div class="fb-path-info" style="margin-top:4px;">
+                <span class="fb-path-label">&#128247; Images:</span>
+                <code id="fbImagesFolder" class="fb-path-value">loading...</code>
+            </div>
+
+            <!-- Summary stats row -->
+            <div class="fb-dash-stats" id="fbDashStats">
+                <div class="fb-stat-pill"><div class="fb-stat-num" id="fbDashTotal">0</div><div class="fb-stat-lbl">Total Reports</div></div>
+                <div class="fb-stat-pill" style="--pill-color:var(--warn)"><div class="fb-stat-num" id="fbDashPending">0</div><div class="fb-stat-lbl">Pending Retrain</div></div>
+                <div class="fb-stat-pill" style="--pill-color:var(--safe)"><div class="fb-stat-num" id="fbDashRetrained">0</div><div class="fb-stat-lbl">Retrained</div></div>
+                <div class="fb-stat-pill" style="--pill-color:var(--danger)"><div class="fb-stat-num" id="fbDashOverrides">0</div><div class="fb-stat-lbl">Active Overrides</div></div>
+            </div>
+
+            <!-- Active consensus overrides -->
+            <div id="fbConsensusOverrides" style="margin:10px 0;display:none;">
+                <div style="font-size:0.72rem;font-family:var(--mono);text-transform:uppercase;letter-spacing:1px;color:var(--danger);margin-bottom:6px;">&#9888; Active Consensus Overrides (≥5 votes)</div>
+                <div id="fbOverrideList" style="display:flex;flex-direction:column;gap:6px;"></div>
+            </div>
+
+            <!-- Per-class correction stats -->
+            <div style="margin:10px 0;">
+                <div style="font-size:0.72rem;font-family:var(--mono);text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:8px;">Per-Class Correction Votes</div>
+                <div id="fbClassBars" style="display:flex;flex-direction:column;gap:8px;"></div>
+            </div>
+
+            <!-- Full feedback table -->
+            <div style="margin-top:14px;">
+                <div style="font-size:0.72rem;font-family:var(--mono);text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:8px;">All Submissions (newest first)</div>
+                <div style="overflow-x:auto;">
+                    <table class="fb-table" id="fbTable">
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>Filename</th>
+                                <th>Predicted</th>
+                                <th>Corrected To</th>
+                                <th>Expert</th>
+                                <th>Institution</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="fbTableBody">
+                            <tr><td colspan="7" style="text-align:center;color:var(--muted);padding:16px;">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <!-- Pagination -->
+                <div class="fb-pagination" id="fbPagination" style="display:none;">
+                    <button class="btn-mini" id="fbPrevPage">&#8592; Prev</button>
+                    <span id="fbPageInfo" style="font-size:0.78rem;color:var(--muted);"></span>
+                    <button class="btn-mini" id="fbNextPage">Next &#8594;</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════ -->
+<!--  FEEDBACK MODAL                                               -->
+<!-- ══════════════════════════════════════════════════════════════ -->
+<div id="feedbackModal" class="feedback-overlay" style="display:none">
+    <div class="feedback-modal">
+        <div class="feedback-modal-header">
+            <div>
+                <h3>&#9888; Report Incorrect Diagnosis</h3>
+                <p style="font-size:0.78rem;color:var(--muted);margin-top:3px;">Your expert correction will improve the model for future patients.</p>
+            </div>
+            <button class="feedback-close" id="feedbackClose">&#10005;</button>
+        </div>
+
+        <div class="feedback-body">
+            <!-- What model predicted -->
+            <div class="fb-field">
+                <label class="fb-label">Model Predicted</label>
+                <div id="fbPredicted" class="fb-readonly">—</div>
+            </div>
+
+            <!-- What the expert says -->
+            <div class="fb-field">
+                <label class="fb-label" for="fbCorrectClass">Correct Diagnosis <span style="color:var(--danger)">*</span></label>
+                <select id="fbCorrectClass" class="fb-select">
+                    <option value="0">Glioma</option>
+                    <option value="1">Meningioma</option>
+                    <option value="2">No Tumor</option>
+                    <option value="3">Pituitary Tumor</option>
+                </select>
+            </div>
+
+            <!-- Expert info -->
+            <div class="fb-row2col">
+                <div class="fb-field">
+                    <label class="fb-label" for="fbExpertName">Your Name / Credentials</label>
+                    <input type="text" id="fbExpertName" class="fb-input" placeholder="Dr. A. Sharma, MD, Radiologist">
+                </div>
+                <div class="fb-field">
+                    <label class="fb-label" for="fbInstitution">Institution</label>
+                    <input type="text" id="fbInstitution" class="fb-input" placeholder="AIIMS, Apollo, etc.">
+                </div>
+            </div>
+
+            <!-- Notes -->
+            <div class="fb-field">
+                <label class="fb-label" for="fbNotes">Clinical Notes (optional)</label>
+                <textarea id="fbNotes" class="fb-textarea" rows="3"
+                    placeholder="Describe why the prediction was incorrect, relevant clinical context, imaging artifacts, etc."></textarea>
+            </div>
+
+            <!-- Feedback log stats -->
+            <div class="fb-stats" id="fbStats">
+                <span id="fbTotalCount">—</span> total reports &nbsp;|&nbsp;
+                <span id="fbPendingCount" style="color:var(--warn);">—</span> pending retrain &nbsp;|&nbsp;
+                <span id="fbRetrainedCount" style="color:var(--safe);">—</span> already retrained
+            </div>
+
+            <!-- Actions -->
+            <div class="fb-actions">
+                <button class="btn-mini" id="feedbackCancelBtn">Cancel</button>
+                <button class="btn-fb-submit" id="feedbackSubmitBtn">&#10003; Submit Correction</button>
+            </div>
+
+            <!-- Confirmation message -->
+            <div id="fbConfirm" style="display:none;text-align:center;padding:12px;
+                background:var(--accent-dim);border-radius:8px;border:1px solid var(--accent);
+                color:var(--accent);font-size:0.85rem;line-height:1.6;"></div>
+        </div>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════ -->
+<!--  PATIENT INFO MODAL (before PDF export)                      -->
+<!-- ══════════════════════════════════════════════════════════════ -->
+<div id="patientInfoModal" class="feedback-overlay" style="display:none">
+    <div class="feedback-modal" style="max-width:640px;">
+        <div class="feedback-modal-header">
+            <div>
+                <h3>&#128100; Patient Information</h3>
+                <p style="font-size:0.78rem;color:var(--muted);margin-top:3px;">Fill in patient details to generate a complete clinical PDF report</p>
+            </div>
+            <button class="feedback-close" id="piModalClose">&#10005;</button>
+        </div>
+        <div class="feedback-body">
+            <div class="fb-row2col">
+                <div class="fb-field">
+                    <label class="fb-label" for="piName">Patient Full Name *</label>
+                    <input type="text" id="piName" class="fb-input" placeholder="e.g. Ravi Kumar">
+                </div>
+                <div class="fb-field">
+                    <label class="fb-label" for="piAge">Age</label>
+                    <input type="number" id="piAge" class="fb-input" placeholder="e.g. 42" min="1" max="120">
+                </div>
+            </div>
+            <div class="fb-row2col">
+                <div class="fb-field">
+                    <label class="fb-label" for="piDOB">Date of Birth</label>
+                    <input type="date" id="piDOB" class="fb-input">
+                </div>
+                <div class="fb-field">
+                    <label class="fb-label" for="piGender">Gender</label>
+                    <select id="piGender" class="fb-select">
+                        <option value="">Select</option>
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+            </div>
+            <div class="fb-row2col">
+                <div class="fb-field">
+                    <label class="fb-label" for="piPatientId">Patient / Reg. ID</label>
+                    <input type="text" id="piPatientId" class="fb-input" placeholder="e.g. MRD-2026-04521">
+                </div>
+                <div class="fb-field">
+                    <label class="fb-label" for="piStudyDate">Study Date</label>
+                    <input type="date" id="piStudyDate" class="fb-input">
+                </div>
+            </div>
+            <div class="fb-row2col">
+                <div class="fb-field">
+                    <label class="fb-label" for="piRefDoctor">Referring Doctor</label>
+                    <input type="text" id="piRefDoctor" class="fb-input" placeholder="Dr. A. Sharma, MBBS, MD">
+                </div>
+                <div class="fb-field">
+                    <label class="fb-label" for="piHospital">Hospital / Institution</label>
+                    <input type="text" id="piHospital" class="fb-input" placeholder="e.g. AIIMS, Apollo Hospitals">
+                </div>
+            </div>
+            <div class="fb-field">
+                <label class="fb-label" for="piClinicalNotes">Clinical Notes / History</label>
+                <textarea id="piClinicalNotes" class="fb-textarea" rows="2"
+                    placeholder="e.g. Presenting with 3-week history of headache and blurred vision..."></textarea>
+            </div>
+            <div class="fb-actions">
+                <button class="btn-mini" id="piCancelBtn">Cancel</button>
+                <button class="btn-fb-submit" id="piGeneratePdfBtn">&#128229; Generate PDF Report</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- jsPDF for client-side PDF generation -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+<!-- Sci-Fi Transition Engine (Disabled by user request) -->
+<!-- <script src="/static/transition.js?v=11.0"></script> -->
+<!-- Interface Script with Cache Busting -->
+<script src="/static/app.js?v=14.0"></script>
+
+</body>
+</html>

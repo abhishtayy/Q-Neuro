@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Virtual Environments
+venv/
+.venv/
+env/
+
+# Datasets (Prevent uploading 2GB+ of image data)
+Data/
+data3/
+data5/
+data6/
+dataset/
+original/
+
+# Model Checkpoints (Heavy binary files)
+*.pth
+*.pt
+
+# Logs, Audits & Dynamic Feedback Cache
+feedback_log.jsonl
+feedback_images/
+audit.txt
+audit_results.txt
+full_audit.txt
+__test_err.py
+
+# LaTeX Auxiliary Build Files
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.synctex.gz
+*.toc
+*.out
+*.nav
+*.snm
+*.vrb

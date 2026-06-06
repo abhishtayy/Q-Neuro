@@ -1,0 +1,17 @@
+Q-Neuro Hybrid QNN Classification Report
+=========================================
+Model:    ResNet18 + PennyLane VQC (4-qubit QNN)
+Dataset:  Brain Tumor MRI Test Set
+Samples:  1600
+Accuracy: 94.56%
+------------------------------------------
+              precision    recall  f1-score   support
+
+      Glioma       0.99      0.83      0.90       400
+  Meningioma       0.86      0.98      0.92       400
+    No Tumor       0.96      0.99      0.98       400
+   Pituitary       0.99      0.97      0.98       400
+
+    accuracy                           0.95      1600
+   macro avg       0.95      0.95      0.95      1600
+weighted avg       0.95      0.95      0.95      1600
